@@ -1,0 +1,17 @@
+[
+  {"id": "chicago", "name": "Chicago", "state": "IL", "region": "Midwest", "lat": 41.8781, "lon": -87.6298, "station_id": "USW00094846"},
+  {"id": "minneapolis", "name": "Minneapolis", "state": "MN", "region": "Midwest", "lat": 44.9778, "lon": -93.265, "station_id": "USW00014922"},
+  {"id": "indianapolis", "name": "Indianapolis", "state": "IN", "region": "Midwest", "lat": 39.7684, "lon": -86.1581, "station_id": "USW00093819"},
+  {"id": "columbus", "name": "Columbus", "state": "OH", "region": "Midwest", "lat": 39.9612, "lon": -82.9988, "station_id": "USW00014821"},
+  {"id": "kansas_city", "name": "Kansas City", "state": "MO", "region": "Midwest", "lat": 39.0997, "lon": -94.5786, "station_id": "USW00003947"},
+  {"id": "dallas", "name": "Dallas", "state": "TX", "region": "South", "lat": 32.7767, "lon": -96.797, "station_id": "USW00003927"},
+  {"id": "houston", "name": "Houston", "state": "TX", "region": "South", "lat": 29.7604, "lon": -95.3698, "station_id": "USW00012960"},
+  {"id": "memphis", "name": "Memphis", "state": "TN", "region": "South", "lat": 35.1495, "lon": -90.049, "station_id": "USW00013893"},
+  {"id": "atlanta", "name": "Atlanta", "state": "GA", "region": "South", "lat": 33.749, "lon": -84.388, "station_id": "USW00013874"},
+  {"id": "miami", "name": "Miami", "state": "FL", "region": "South", "lat": 25.7617, "lon": -80.1918, "station_id": "USW00012839"},
+  {"id": "charlotte", "name": "Charlotte", "state": "NC", "region": "South", "lat": 35.2271, "lon": -80.8431, "station_id": "USW00013881"},
+  {"id": "denver", "name": "Denver", "state": "CO", "region": "West", "lat": 39.7392, "lon": -104.9903, "station_id": "USW00003017"},
+  {"id": "phoenix", "name": "Phoenix", "state": "AZ", "region": "West", "lat": 33.4484, "lon": -112.074, "station_id": "USW00023183"},
+  {"id": "los_angeles", "name": "Los Angeles", "state": "CA", "region": "West", "lat": 34.0522, "lon": -118.2437, "station_id": "USW00023174"},
+  {"id": "seattle", "name": "Seattle", "state": "WA", "region": "West", "lat": 47.6062, "lon": -122.3321, "station_id": "USW00024233"}
+]

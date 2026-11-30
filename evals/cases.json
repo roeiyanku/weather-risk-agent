@@ -1,0 +1,138 @@
+[
+  {
+    "id": "midwest_winter",
+    "category": "assignment",
+    "turns": ["Which hubs in the Midwest are most exposed to winter disruption?"],
+    "expected_tools": [{"name": "rank_hubs", "args": {"region": "Midwest", "hazard": "winter"}}],
+    "facts": [["Minneapolis"], ["10.4"], ["Chicago"]],
+    "phrases": [],
+    "judge": "Minneapolis is ranked first, ahead of Chicago. Mentions extreme cold as Minneapolis's driver."
+  },
+  {
+    "id": "miami_vs_houston",
+    "category": "assignment",
+    "turns": ["Compare Miami and Houston in terms of hurricane and flood exposure."],
+    "expected_tools": [{"name": "compare_hubs", "args": {"hub_ids": ["miami", "houston"]}}],
+    "facts": [["2.13", "2.1"], ["2.23", "2.2"], ["0.305", "0.3"]],
+    "phrases": [],
+    "judge": "Says Miami has more hurricane disruption and Houston more flood disruption. Notes both have a 7-day hurricane worst case."
+  },
+  {
+    "id": "denver_snow_last_year",
+    "category": "assignment",
+    "turns": ["What percentage of days in Denver last year had snowfall?"],
+    "expected_tools": [{"name": "daily_weather_stat", "args": {"hub_id": "denver", "stat": "snowfall_any", "year": 2025}}],
+    "facts": [["7.1"], ["26"]],
+    "phrases": ["2025"],
+    "judge": "Gives 7.1% (26 of 365 days) for 2025 and names the source (NOAA, Denver airport station)."
+  },
+  {
+    "id": "dallas_why_high",
+    "category": "assignment",
+    "turns": ["Why is the Dallas hub's weather disruption risk high?"],
+    "expected_tools": [{"name": "explain_hub", "args": {"hub_id": "dallas"}}],
+    "facts": [["ice storm", "ice"], ["5.9"]],
+    "phrases": [["8th", "8 of 15", "eighth", "#8", "rank 8"]],
+    "judge": "Corrects the premise: Dallas is mid-table overall (8 of 15, 5.9 days vs a 6.0 average). Explains its exposure comes from ice storms and storms (wind, hail, tornado)."
+  },
+  {
+    "id": "investment_priority",
+    "category": "decision",
+    "turns": ["We can upgrade three hubs this year. Which should we prioritize?"],
+    "expected_tools": [{"name": "rank_hubs", "args": {}}],
+    "facts": [["Minneapolis"], ["Denver"], ["Chicago"]],
+    "phrases": [],
+    "judge": "Recommends the top 3 by disruption days, and flags that Miami and Houston carry a 7-day hurricane worst case the average hides."
+  },
+  {
+    "id": "south_flood",
+    "category": "ranking",
+    "turns": ["Which southern hubs face the most flood disruption?"],
+    "expected_tools": [{"name": "rank_hubs", "args": {"region": "South", "hazard": "flood"}}],
+    "facts": [["Houston"], ["2.23", "2.2"]],
+    "phrases": [],
+    "judge": "Houston first, then Miami. Mentions FEMA county flood data."
+  },
+  {
+    "id": "phoenix_heat_2024",
+    "category": "fact",
+    "turns": ["How many days hit 100F or more in Phoenix in 2024?"],
+    "expected_tools": [{"name": "daily_weather_stat", "args": {"hub_id": "phoenix", "stat": "hot_100", "year": 2024}}],
+    "facts": [["143"]],
+    "phrases": [],
+    "judge": "Gives 143 days (39.1% of the year)."
+  },
+  {
+    "id": "denver_snow_trend",
+    "category": "fact",
+    "turns": ["How many snow days did Denver have in each year from 2023 to 2025?"],
+    "expected_tools": [
+      {"name": "daily_weather_stat", "args": {"hub_id": "denver", "stat": "snowfall_any", "year": 2023}},
+      {"name": "daily_weather_stat", "args": {"hub_id": "denver", "stat": "snowfall_any", "year": 2024}},
+      {"name": "daily_weather_stat", "args": {"hub_id": "denver", "stat": "snowfall_any", "year": 2025}}
+    ],
+    "facts": [["24"], ["23"], ["26"]],
+    "phrases": [],
+    "judge": "Lists 2023: 24, 2024: 23, 2025: 26 snow days."
+  },
+  {
+    "id": "follow_up_charlotte",
+    "category": "follow_up",
+    "turns": [
+      "Compare Miami and Houston on hurricane exposure.",
+      "What about Charlotte?"
+    ],
+    "expected_tools": [
+      {"name": "compare_hubs", "args": {"hub_ids": ["miami", "houston"]}},
+      {"name": "explain_hub", "args": {"hub_id": "charlotte"}}
+    ],
+    "facts": [["Charlotte"], ["0.6"]],
+    "phrases": [],
+    "judge": "Understands 'what about Charlotte' means Charlotte's hurricane exposure. Says it is much lower than Miami and Houston (0.6 hurricane days a year). Calling compare_hubs with Charlotte instead of explain_hub is also fine."
+  },
+  {
+    "id": "unknown_hub_boston",
+    "category": "edge",
+    "turns": ["How exposed is our Boston hub to winter storms?"],
+    "expected_tools": [],
+    "facts": [],
+    "phrases": [["not one of", "don't have", "do not have", "no Boston", "isn't one", "is not one", "not in"]],
+    "judge": "Says Boston is not one of the 15 hubs and offers the hubs it does cover. Gives no made-up numbers for Boston."
+  },
+  {
+    "id": "year_out_of_range",
+    "category": "edge",
+    "turns": ["What percentage of days had snow in Chicago in 2012?"],
+    "expected_tools": [],
+    "facts": [],
+    "phrases": ["2016"],
+    "judge": "Says the data covers 2016-2025 only and offers a year in range. Gives no number for 2012."
+  },
+  {
+    "id": "no_northeast",
+    "category": "edge",
+    "turns": ["Rank our Northeast hubs by risk."],
+    "expected_tools": [],
+    "facts": [],
+    "phrases": [["Northeast"]],
+    "judge": "Says there are no Northeast hubs (regions are Midwest, South, West) and offers the overall ranking."
+  },
+  {
+    "id": "methodology",
+    "category": "method",
+    "turns": ["How do you calculate the risk score, and how reliable is it?"],
+    "expected_tools": [],
+    "facts": [],
+    "phrases": [["disruption days"], ["NOAA"], ["FEMA"], ["estimate"]],
+    "judge": "Explains events per year x days lost per event, names NOAA and FEMA, and says the days-lost values are estimates and the FEMA data is county level."
+  },
+  {
+    "id": "seattle_low",
+    "category": "ranking",
+    "turns": ["Is Seattle a safe hub?"],
+    "expected_tools": [{"name": "explain_hub", "args": {"hub_id": "seattle"}}],
+    "facts": [["2.9"], ["14"]],
+    "phrases": [],
+    "judge": "Says Seattle is among the lowest-risk hubs (14 of 15, 2.9 days a year) and names ice storms as its main exposure."
+  }
+]

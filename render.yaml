@@ -1,0 +1,13 @@
+# Render blueprint: tells Render how to run this repo (New > Blueprint, then pick the repo).
+# The two secrets are entered in Render's dashboard when you create the service ("sync: false").
+services:
+  - type: web
+    name: weather-risk-agent
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ACCESS_CODE
+        sync: false
