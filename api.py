@@ -68,7 +68,8 @@ def chat(request: ChatRequest, x_access_code: str = Header(default="")):
     try:
         answer = get_agent(request.session_id).ask(request.message)
     except anthropic.AnthropicError as e:
-        raise HTTPException(status_code=502, detail=f"The AI service failed: {e.__class__.__name__}.")
+        reason = getattr(e, "message", "") or e.__class__.__name__  # e.g. "credit balance is too low"
+        raise HTTPException(status_code=502, detail=f"The AI service failed: {reason}")
     except TypeError as e:  # the SDK raises this when no Claude credentials are set
         if "authentication" not in str(e):
             raise

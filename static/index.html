@@ -16,6 +16,7 @@
   .msg { max-width:760px; padding:12px 14px; border-radius:10px; }
   .user { align-self:flex-end; background:var(--accent); color:#fff; }
   .bot { align-self:flex-start; background:var(--card); border:1px solid var(--line); }
+  .answer { white-space:pre-wrap; }  /* keep the answer's line breaks and bullet lists */
   .bot ul { margin:8px 0 0; padding-left:18px; }
   .meta { margin-top:8px; font-size:12px; color:var(--muted); }
   .error { border-color:#f04438; color:#b42318; }
@@ -75,7 +76,7 @@ function text(el, tag, value) {  // safe: never inserts HTML from the server
 
 function showAnswer(a) {
   add("bot", div => {
-    text(div, "div", a.answer);
+    text(div, "div", a.answer).className = "answer";
     if (a.key_numbers.length) {
       const ul = text(div, "ul", "");
       a.key_numbers.forEach(n => text(ul, "li", `${n.label}: ${n.value} ${n.unit}`));

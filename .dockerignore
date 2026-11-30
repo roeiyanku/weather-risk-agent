@@ -1,4 +1,5 @@
 .git
+.env
 .claude
 __pycache__
 .pytest_cache

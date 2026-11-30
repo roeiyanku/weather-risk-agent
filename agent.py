@@ -7,15 +7,19 @@ How one question is handled:
   3. When Claude is done, its final answer is JSON that matches ANSWER_SCHEMA.
 
 The conversation history is kept, so follow-up questions work.
-Needs the ANTHROPIC_API_KEY environment variable.
+Set ANTHROPIC_API_KEY in the project .env file or in the environment.
 
 Run:  python agent.py      (chat in the terminal)
 """
 import json
+from pathlib import Path
 
 import anthropic
+from dotenv import load_dotenv
 
 import tools
+
+load_dotenv(Path(__file__).with_name(".env"))
 
 MODEL = "claude-opus-5-5"
 MAX_STEPS = 10  # safety limit on tool rounds for one question
@@ -157,6 +161,8 @@ def print_answer(a):
 
 
 if __name__ == "__main__":
+    import sys
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles otherwise fail on symbols like ° or ≤
     agent = Agent()
     print("Weather risk agent. Ask a question (empty line to quit).")
     while question := input("> ").strip():
