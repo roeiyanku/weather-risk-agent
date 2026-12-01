@@ -21,7 +21,7 @@ Denver last year had snow?"* and *"Why is Dallas high risk?"*, including follow-
 - **Agent:** Claude calls 5 strict JSON-schema tools (rank, compare, explain, daily weather fact, live alerts)
   and explains the results; it never calculates numbers itself. Its answer is forced into a JSON schema
   (answer, key numbers, sources, confidence, caveats). Prompt caching keeps each question to a few cents.
-- **Interface:** FastAPI plus a web page with a live hub ranking, answer cards, the raw JSON, and voice in and out.
+- **Interface:** FastAPI plus a web page with a live hub ranking, answer cards, the raw JSON, and voice input.
 - **Bonus:** a weekly job refreshes and tests the data, re-scores the hubs, and posts a webhook alert when a
   change matters for the decision.
 

@@ -48,7 +48,7 @@ largest single item), high wind (1.30), inland flooding (1.15) and hail (0.89)..
 | 🔎 **Grounded and honest** | Numbers come only from tools. The agent corrects false premises ("Dallas isn't high risk"), declines what it can't cover (Boston, 1990, the Northeast) and lists caveats. |
 | 💬 **Follow-ups** | Conversation memory per browser session: *"Compare Miami and Houston"* → *"What about Charlotte?"* |
 | 📊 **Live ranking sidebar** | The deterministic ranking, filterable by region, with the data version and refresh date; click a hub to ask why it scores that way. |
-| 🎤 **Voice in and out** | Speak a question (browser speech recognition, Chrome/Edge) and have answers read aloud. |
+| 🎤 **Voice input** | Speak a question through the browser's speech recognition (Chrome, Edge). |
 | 🌩 **Live weather alerts** | Active National Weather Service warnings and advisories for any hub, shown as current conditions next to (not inside) the long-term score. |
 | 🔔 **Score-change alerts** | A weekly job refreshes and tests the data, re-scores every hub and posts a webhook alert (for example to Slack) when a change matters for the investment decision. |
 | ✅ **Tests and evals** | 217 unit tests and CI, plus 20 eval cases graded by code checks and an LLM judge over repeated trials. |

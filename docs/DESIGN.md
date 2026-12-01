@@ -14,7 +14,7 @@ to produce a figure itself.
 ```mermaid
 flowchart TB
     subgraph Browser
-        UI["Chat page · app/static/index.html<br/>plain HTML/CSS/JS, voice in and out"]
+        UI["Chat page · app/static/index.html<br/>plain HTML/CSS/JS, voice input"]
     end
     subgraph Server["Web service (Docker on Render)"]
         API["FastAPI · app/api.py<br/>/ · /hubs · /about · /health · POST /chat"]
@@ -45,7 +45,7 @@ flowchart TB
 
 | Component | Responsibility | Talks to |
 |---|---|---|
-| **Chat page** | Sends questions; shows answers as text, stat tiles, confidence, tools, sources, caveats and the raw JSON; live hub ranking; voice input and read-aloud | `POST /chat`, `GET /hubs`, `GET /about` |
+| **Chat page** | Sends questions; shows answers as text, stat tiles, confidence, tools, sources, caveats and the raw JSON; live hub ranking; voice input | `POST /chat`, `GET /hubs`, `GET /about` |
 | **API** | HTTP layer. One `Agent` per browser `session_id`, kept in memory with a lock (follow-ups work, double sends can't corrupt history). Per-address rate limit and optional access code protect the API budget. Clear 429/502/503 errors | Agent; Scoring |
 | **Agent** | The tool-use loop: sends the conversation, system prompt and tool schemas to Claude; runs the tools it asks for; returns results (failures marked `is_error`); repeats until a schema-valid final answer (max 10 rounds). A failed turn is rolled back | Claude API; Tools |
 | **Tools** | `rank_hubs`, `compare_hubs`, `explain_hub`, `daily_weather_stat`, `get_active_alerts`. `run_tool()` validates every call with `jsonschema` and returns `{"error": ...}` instead of raising | Scoring; SQLite; NWS |
