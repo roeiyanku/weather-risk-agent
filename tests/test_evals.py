@@ -1,0 +1,67 @@
+"""Tests for the eval grading functions (no API calls)."""
+import sys
+
+sys.path.insert(0, "evals")
+from run_evals import (args_match, check_grounding, check_groups,  # noqa: E402
+                       check_tools, is_grounded)
+
+
+def make_answer(text, numbers=()):
+    return {"answer": text, "key_numbers": [{"label": l, "value": v, "unit": u} for l, v, u in numbers]}
+
+
+def test_facts_any_alternative_is_enough():
+    a = make_answer("Ice storms drive Dallas's risk.")
+    assert check_groups([["ice storm", "ice"]], a) == []
+
+
+def test_facts_missing_group_is_reported():
+    a = make_answer("Dallas ranks mid-table.")
+    assert check_groups([["ice"], ["mid-table"]], a) == [["ice"]]
+
+
+def test_facts_search_key_numbers_too():
+    a = make_answer("See the numbers.", [("Total", 5.9, "days/yr")])
+    assert check_groups([["5.9"]], a) == []
+
+
+def test_facts_are_case_insensitive():
+    assert check_groups([["Minneapolis"]], make_answer("minneapolis leads")) == []
+
+
+def test_args_match_subset_and_lists():
+    assert args_match({"hub_ids": ["miami"]}, {"hub_ids": ["houston", "miami"], "hazards": ["flood"]})
+    assert not args_match({"hub_ids": ["miami", "dallas"]}, {"hub_ids": ["miami"]})
+    assert args_match({}, {"region": "South"})
+    assert not args_match({"region": "South"}, {"region": "West"})
+
+
+def test_tools_alternatives_accepted():
+    expected = [{"name": "explain_hub", "args": {"hub_id": "charlotte"},
+                 "alternatives": [{"name": "compare_hubs", "args": {"hub_ids": ["charlotte"]}}]}]
+    calls = [{"tool": "compare_hubs", "input": {"hub_ids": ["charlotte", "miami"]}}]
+    assert check_tools(expected, calls) == []
+    assert check_tools(expected, []) == ["explain_hub"]
+
+
+def test_grounded_exact_and_rounded():
+    assert is_grounded(7.1, [7.1])
+    assert is_grounded(2.1, [2.13])      # rounded to 1 decimal
+    assert is_grounded(26, [26])
+    assert not is_grounded(9.9, [7.1, 26])
+
+
+def test_grounding_flags_invented_numbers():
+    calls = [{"result": {"percent_of_days": 7.1, "nested": [{"matching_days": 26}], "ok": True}}]
+    a = make_answer("x", [("Share", 7.1, "%"), ("Snow days", 26, "days"), ("Made up", 42, "days")])
+    assert check_grounding(a, calls, method_numbers=[]) == ["Made up = 42"]
+
+
+def test_grounding_ignores_booleans():
+    calls = [{"result": {"flag": True}}]
+    assert check_grounding(make_answer("x", [("One", 1, "")]), calls, method_numbers=[]) == ["One = 1"]
+
+
+def test_grounding_accepts_method_numbers():
+    a = make_answer("x", [("Days lost per hurricane", 7, "days")])
+    assert check_grounding(a, [], method_numbers=[7.0]) == []

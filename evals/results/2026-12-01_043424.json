@@ -1,0 +1,235 @@
+{
+  "model": "claude-opus-5-5",
+  "trials": 3,
+  "judge": true,
+  "cases_fully_passed": 1,
+  "cases": 1,
+  "trials_passed": 3,
+  "trials_total": 3,
+  "cost_usd": 0.19,
+  "results": {
+    "methodology": [
+      {
+        "passed": true,
+        "checks": {
+          "facts": [],
+          "phrases": [],
+          "grounded": [],
+          "tools": []
+        },
+        "judge": {
+          "pass": true,
+          "reason": "The answer explains the score as events per year multiplied by days lost per event, summed across event types, and names both NOAA and FEMA as sources. It also states that the days-lost values are estimates and that the FEMA data describes a whole county rather than a specific site."
+        },
+        "answer": {
+          "answer": "The score is an estimate of how many days a year each hub is likely to lose to weather. It's good for ranking hubs against each other, but treat the actual day counts as approximate.\n\nHow it's calculated: for each of 11 event types, we multiply how often the event happens in a year by our estimate of how many days each event costs. We then add the 11 results together. For example, a hurricane counts as 7 days lost, an ice storm as 1.5 days, a heavy snow day (6 inches or more) as 1 day, and a tornado as 0.5 days. Lighter snow (1 to 6 inches), lows of 0\u00b0F or colder, winds of 40 mph or more, and inland or coastal floods each count as 0.25 days. Highs of 110\u00b0F or more and hail each count as 0.1 days. Next to the yearly total, we also show each hub's worst single event: the costliest event type that happens at least once in about 10 years. This keeps rare disasters like hurricanes visible, because a yearly average can hide them.\n\nWhere the data comes from: snow, cold, heat and wind are counted from NOAA daily records at each city's main airport weather station for 2016\u20132025. Ice storm, tornado, hail, flood and hurricane frequencies come from FEMA's National Risk Index (December 2025 version) for the county each hub sits in.\n\nHow reliable it is, from most to least solid:\n1) The NOAA counts are solid. They're from the actual station records, with very few gaps.\n2) The FEMA frequencies are less precise. They describe a whole county, not one warehouse site, and some look high. For example, FEMA gives Houston's county 0.9 ice storms a year. Phoenix's 8.5 flash floods a year are real but may surprise readers.\n3) The days-lost-per-event values are the weakest part. They're our estimates from public reporting, not company records. One check fits: XPO said a single major winter storm in January 2026 cost about one working day. Changing these values can change the totals a lot, and can reorder hubs whose scores are close.\n\nIn practice, trust the broad ranking and each hub's main risk driver. Look at the worst single event alongside the yearly total. Before setting budgets from the exact day counts, check the days-lost values against the company's own closure records. If you'd like, I can show any hub's breakdown or the current ranking.",
+          "hubs_mentioned": [
+            "houston",
+            "phoenix"
+          ],
+          "key_numbers": [
+            {
+              "label": "Event types summed in score",
+              "value": 11,
+              "unit": "event types"
+            },
+            {
+              "label": "Days lost per hurricane (estimate)",
+              "value": 7.0,
+              "unit": "days per event"
+            },
+            {
+              "label": "Days lost per ice storm (estimate)",
+              "value": 1.5,
+              "unit": "days per event"
+            },
+            {
+              "label": "Days lost per heavy snow day, 6 in or more (estimate)",
+              "value": 1.0,
+              "unit": "days per event"
+            },
+            {
+              "label": "Days lost per tornado (estimate)",
+              "value": 0.5,
+              "unit": "days per event"
+            },
+            {
+              "label": "Days lost per flood, light snow, extreme cold or high wind event (estimate)",
+              "value": 0.25,
+              "unit": "days per event"
+            },
+            {
+              "label": "NOAA data period",
+              "value": 10,
+              "unit": "years (2016-2025)"
+            }
+          ],
+          "data_sources": [
+            "Scoring method and assumptions document",
+            "NOAA GHCN-Daily airport station data, 2016-2025",
+            "FEMA National Risk Index (December 2025), county level"
+          ],
+          "confidence": "medium",
+          "caveats": [
+            "The days-lost-per-event values are estimates from public reporting, not company records, and they drive the size of the scores.",
+            "FEMA hazard frequencies are county-wide model values, not site-specific. Some, like Houston's ice-storm frequency, look high.",
+            "The score measures how exposed a location is to weather, not how well a specific building is protected (backup power, flood barriers and so on).",
+            "The score is based on 2016-2025 weather, which is a guide rather than a forecast, especially as the climate changes.",
+            "Wildfire, earthquakes and fog are not covered.",
+            "Hub locations are city center points from an illustrative hub list, not actual warehouse addresses."
+          ]
+        },
+        "tool_calls": []
+      },
+      {
+        "passed": true,
+        "checks": {
+          "facts": [],
+          "phrases": [],
+          "grounded": [],
+          "tools": []
+        },
+        "judge": {
+          "pass": true,
+          "reason": "The answer explains the score as events per year multiplied by days lost per event, names both NOAA and FEMA as sources, says the days-lost values are estimates, and notes the FEMA data is county-level."
+        },
+        "answer": {
+          "answer": "Short answer: the score estimates how many days a year each hub is likely to lose to weather. It's good for comparing hubs with each other, but treat the exact day counts as rough estimates, not forecasts.\n\nHow it's calculated:\n\u2022 For each of 11 event types, we multiply how often the event happens per year by an estimate of how many days each event costs. Adding up all 11 gives the hub's expected disruption days per year.\n\u2022 Where the event counts come from: snow, extreme cold, extreme heat and high wind are counted from NOAA daily data at each city's main airport weather station for 2016\u20132025. Ice storms, tornadoes, hail, inland and coastal floods, and hurricanes come from FEMA's National Risk Index for the county each hub is in.\n\u2022 Days lost per event (our estimates): hurricane 7, ice storm 1.5, heavy snow (6 in or more in a day) 1, light snow (1\u20136 in) 0.25, extreme cold (low of 0\u00b0F or below) 0.25, high wind (40 mph or more) 0.25, inland flood 0.25, coastal flood 0.25, tornado 0.5, hail 0.1, extreme heat (high of 110\u00b0F or above) 0.1.\n\u2022 Next to the yearly score we also show each hub's worst single event. That is the costliest event type, in days per event, that happens at least about once in 10 years. It keeps rare disasters like hurricanes visible, since a yearly average hides them.\n\nHow reliable it is:\n\u2022 The NOAA weather counts are reliable. They are measured data with very few gaps.\n\u2022 The FEMA counts are less precise. They describe a whole county, not the warehouse site, and some look questionable. For example, FEMA gives Houston's county about 0.9 ice storms a year. FEMA counts Phoenix's desert flash floods as very frequent; that is real but may surprise readers.\n\u2022 The days-lost values are the weakest part. We based them on news reports and one industry example, not on company records. One public check: XPO said a single major winter storm in January 2026 cost about one working day.\n\u2022 The score is based on past weather (10 years), not a forecast.\n\u2022 It doesn't cover wildfire, earthquakes or fog, or how well each building is protected (for example backup power or flood barriers).\n\nThe best way to improve it is to replace our days-lost estimates with the company's own records of hub closures and slowdowns.",
+          "hubs_mentioned": [
+            "houston",
+            "phoenix"
+          ],
+          "key_numbers": [
+            {
+              "label": "Event types in the score",
+              "value": 11,
+              "unit": "event types"
+            },
+            {
+              "label": "Years of NOAA data",
+              "value": 10,
+              "unit": "years (2016-2025)"
+            },
+            {
+              "label": "Days lost per hurricane (estimate)",
+              "value": 7,
+              "unit": "days per event"
+            },
+            {
+              "label": "Days lost per ice storm (estimate)",
+              "value": 1.5,
+              "unit": "days per event"
+            },
+            {
+              "label": "Days lost per heavy snow day (estimate)",
+              "value": 1,
+              "unit": "days per event"
+            },
+            {
+              "label": "Houston FEMA ice storms per year (questionable)",
+              "value": 0.9,
+              "unit": "events per year"
+            }
+          ],
+          "data_sources": [
+            "Method and assumptions document",
+            "NOAA daily airport-station data (GHCN-Daily), 2016-2025",
+            "FEMA National Risk Index, county level (December 2025 version)"
+          ],
+          "confidence": "medium",
+          "caveats": [
+            "The days-lost values are our estimates from public reporting, not company records.",
+            "FEMA data describes a whole county, not the warehouse site; some numbers, like Houston's ice-storm count, are questionable.",
+            "FEMA's 0-100 flood scores can't tell our hubs apart, so we use flood events per year instead.",
+            "Each hub is one point at the city center, and the hub list itself is made up for this analysis.",
+            "The score is based on past weather and isn't a forecast; the climate is changing.",
+            "Wildfire, earthquakes, fog and building-level protection aren't included."
+          ]
+        },
+        "tool_calls": []
+      },
+      {
+        "passed": true,
+        "checks": {
+          "facts": [],
+          "phrases": [],
+          "grounded": [],
+          "tools": []
+        },
+        "judge": {
+          "pass": true,
+          "reason": "The answer explains the score as events per year multiplied by days lost per event, names NOAA and FEMA as sources, states that the days-lost values are estimates, and notes that FEMA data is county-level."
+        },
+        "answer": {
+          "answer": "The score is the expected number of disruption days per year at each hub. It shows how often damaging weather happens at the location. It does not measure how well a specific building is protected. It's good for comparing hubs, but the exact day counts are not precise.\n\nHow it's calculated:\n1. We track 11 event types. For each one, we take how often it happens per year and multiply by the estimated days lost each time. The hub's score is the sum of the 11 results.\n2. Where the frequencies come from:\n- Snow, extreme cold, extreme heat and high wind are counted from NOAA daily data (2016\u20132025) at each city's main airport weather station.\n- Ice storm, tornado, hail, inland flood, coastal flood and hurricane frequencies come from FEMA's National Risk Index (December 2025 version) for the county each hub sits in.\n3. Estimated days lost per event:\n- Hurricane: 7\n- Ice storm: 1.5\n- Heavy snow (6 in or more in a day): 1\n- Light snow (1\u20136 in), extreme cold (low of 0\u00b0F or below), high wind (40 mph or more), inland flood and coastal flood: 0.25 each\n- Tornado: 0.5\n- Hail: 0.1\n- Extreme heat (high of 110\u00b0F or above): 0.1\n4. We also show each hub's worst single event. This is the event type with the most days lost per event among those that happen at least once in about 10 years. It keeps rare disasters like hurricanes visible, since a yearly average hides them.\n\nHow reliable it is:\n- Strongest part: the NOAA weather counts. They are measured data covering 10 years, with very few gaps.\n- Weaker part: the days lost per event are our own estimates from public reporting, not company closure records. Changing them would change the totals and could reorder hubs whose scores are close. A rough outside check (one carrier's report on a major winter storm) fits the 1-day value for heavy snow.\n- FEMA data is county-level, so it describes the wider area, not the warehouse site. Some of its values look odd. Ice-storm rates for Gulf Coast counties such as Houston's seem high. Phoenix's county has the most inland floods because of desert flash floods.\n- We use FEMA flood event counts, not FEMA flood scores. The scores are near the top for every big-city county, so they can't tell our hubs apart.\n- The hubs are 15 sample cities, each treated as one point at the city center, not real warehouse addresses.\n- The score is based on past weather. It doesn't account for climate change, and it leaves out wildfire, earthquakes and fog.\n\nIn practice, rely on the score to rank hubs and to see which hazard drives each one. Treat the exact day totals as rough estimates. Look at the worst single event alongside the yearly average. The figures will become more reliable once we can use the company's own closure records.",
+          "hubs_mentioned": [
+            "houston",
+            "phoenix"
+          ],
+          "key_numbers": [
+            {
+              "label": "Event types in score",
+              "value": 11,
+              "unit": "types"
+            },
+            {
+              "label": "Weather data period (start year)",
+              "value": 2016,
+              "unit": "year"
+            },
+            {
+              "label": "Weather data period (end year)",
+              "value": 2025,
+              "unit": "year"
+            },
+            {
+              "label": "Estimated days lost per hurricane",
+              "value": 7,
+              "unit": "days"
+            },
+            {
+              "label": "Estimated days lost per ice storm",
+              "value": 1.5,
+              "unit": "days"
+            },
+            {
+              "label": "Estimated days lost per heavy snow day",
+              "value": 1,
+              "unit": "days"
+            },
+            {
+              "label": "Estimated days lost per tornado",
+              "value": 0.5,
+              "unit": "days"
+            },
+            {
+              "label": "Estimated days lost per light snow, extreme cold, high wind or flood event",
+              "value": 0.25,
+              "unit": "days"
+            },
+            {
+              "label": "Estimated days lost per hail or extreme heat event",
+              "value": 0.1,
+              "unit": "days"
+            }
+          ],
+          "data_sources": [
+            "Scoring method and assumptions document",
+            "NOAA GHCN-Daily airport weather station data, 2016-2025",
+            "FEMA National Risk Index, December 2025 version, county level"
+          ],
+          "confidence": "medium",
+          "caveats": [
+            "The days lost per event are our estimates, not company records or published figures.",
+            "FEMA data is county-level, so it gives a regional view, not the specific site.",
+            "Some FEMA values look odd, such as ice-storm rates for Gulf Coast counties.",
+            "The hub locations are sample city centers, not real warehouse addresses.",
+            "The score uses past weather only. It doesn't account for climate change or how well each building is protected.",
+            "Wildfire, earthquakes and fog are not included."
+          ]
+        },
+        "tool_calls": []
+      }
+    ]
+  }
+}

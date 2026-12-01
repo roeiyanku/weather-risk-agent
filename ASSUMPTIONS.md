@@ -28,7 +28,7 @@ This list grows as we build. Each item is a choice we made, and why.
 - **It is based on past weather.** The past is a guide, not a forecast, and the climate is changing.
 
 ## Scoring: expected disruption days per year
-Score for each event type = (events per year) × (disruption days per event). A hub's total is the sum.
+Score for each event type = (events per year) × (disruption days per event). A hub's total is the sum over the 11 event types below.
 We also show the **worst single event** a hub faces: the event type with the most days per event among those that happen at least once in ~10 years (≥ 0.1 per year). This keeps rare disasters like hurricanes visible, since a yearly average hides them.
 
 | Event | Rule | Source | Days per event |

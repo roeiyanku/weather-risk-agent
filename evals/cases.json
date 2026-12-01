@@ -84,7 +84,8 @@
     ],
     "expected_tools": [
       {"name": "compare_hubs", "args": {"hub_ids": ["miami", "houston"]}},
-      {"name": "explain_hub", "args": {"hub_id": "charlotte"}}
+      {"name": "explain_hub", "args": {"hub_id": "charlotte"},
+       "alternatives": [{"name": "compare_hubs", "args": {"hub_ids": ["charlotte"]}}]}
     ],
     "facts": [["Charlotte"], ["0.6"]],
     "phrases": [],
@@ -123,7 +124,7 @@
     "turns": ["How do you calculate the risk score, and how reliable is it?"],
     "expected_tools": [],
     "facts": [],
-    "phrases": [["disruption days"], ["NOAA"], ["FEMA"], ["estimate"]],
+    "phrases": [["disruption days", "days of disruption", "days lost", "lose to weather"], ["NOAA"], ["FEMA"], ["estimate"]],
     "judge": "Explains events per year x days lost per event, names NOAA and FEMA, and says the days-lost values are estimates and the FEMA data is county level."
   },
   {
