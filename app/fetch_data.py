@@ -2,7 +2,9 @@
 
 Sources (both free, no API key):
   1. NOAA NCEI Access Data Service, dataset "daily-summaries" (GHCN-Daily):
-     daily snow, rain, temperature and wind. One request per hub, 10 full years.
+     daily snow, rain, temperature and wind. One request per hub, the last 30 complete calendar years
+     (worked out from today's date, so a new year is added each January). Scores use the most recent
+     20 of them (scoring.WINDOW_YEARS); the older years serve the 10/20/30-year sensitivity check.
   2. FEMA National Risk Index (county level, via its public ArcGIS service):
      hurricane, inland flood and coastal flood exposure for the hub's county.
 
@@ -14,11 +16,15 @@ import json
 import sqlite3
 import urllib.parse
 import urllib.request
+from datetime import date
+
+from app.scoring import DB_PATH, HUBS_PATH  # data/weather.db, data/hubs.json
 
 API_URL = "https://www.ncei.noaa.gov/access/services/data/v1"
-START_DATE = "2016-01-01"
-END_DATE = "2025-12-31"
-from app.scoring import DB_PATH, HUBS_PATH  # data/weather.db, data/hubs.json
+DOWNLOAD_YEARS = 30
+LAST_YEAR = date.today().year - 1  # the last complete calendar year
+START_DATE = f"{LAST_YEAR - DOWNLOAD_YEARS + 1}-01-01"
+END_DATE = f"{LAST_YEAR}-12-31"
 
 # What each NOAA column means (units=standard -> inches, °F, mph):
 #   SNOW = snowfall (in)   PRCP = rain/melted precipitation (in)
@@ -39,7 +45,7 @@ def fetch_station(station_id):
         "format": "csv",
     }
     url = API_URL + "?" + urllib.parse.urlencode(params)
-    with urllib.request.urlopen(url, timeout=120) as response:
+    with urllib.request.urlopen(url, timeout=300) as response:
         text = response.read().decode("utf-8")
     return list(csv.DictReader(io.StringIO(text)))
 
@@ -90,6 +96,9 @@ def main():
             PRIMARY KEY (hub_id, date)
         )
     """)
+
+    # Keep exactly the download range: drop years that have rolled out of it.
+    db.execute("DELETE FROM daily_weather WHERE date < ? OR date > ?", (START_DATE, END_DATE))
 
     for hub in hubs:
         rows = fetch_station(hub["station_id"])

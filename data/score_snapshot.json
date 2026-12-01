@@ -1,5 +1,5 @@
 {
-  "saved_at": "2026-12-01T03:20:14Z",
+  "saved_at": "2026-12-01T03:44:29Z",
   "scores": {
     "minneapolis": {
       "name": "Minneapolis",
@@ -9,27 +9,27 @@
     },
     "denver": {
       "name": "Denver",
-      "total": 9.7,
+      "total": 10.2,
       "rank": 2,
       "main_driver": "Snow (1-6 in in a day)"
     },
     "chicago": {
       "name": "Chicago",
-      "total": 8.1,
+      "total": 8.9,
       "rank": 3,
       "main_driver": "Snow (1-6 in in a day)"
     },
-    "phoenix": {
-      "name": "Phoenix",
-      "total": 6.9,
-      "rank": 4,
-      "main_driver": "Extreme heat (high 110F+)"
-    },
     "kansas_city": {
       "name": "Kansas City",
-      "total": 6.4,
-      "rank": 5,
+      "total": 6.9,
+      "rank": 4,
       "main_driver": "Ice storm"
+    },
+    "indianapolis": {
+      "name": "Indianapolis",
+      "total": 6.7,
+      "rank": 5,
+      "main_driver": "Snow (1-6 in in a day)"
     },
     "houston": {
       "name": "Houston",
@@ -37,29 +37,29 @@
       "rank": 6,
       "main_driver": "Ice storm"
     },
-    "indianapolis": {
-      "name": "Indianapolis",
-      "total": 6.1,
+    "phoenix": {
+      "name": "Phoenix",
+      "total": 6.2,
       "rank": 7,
-      "main_driver": "High wind (40+ mph)"
+      "main_driver": "Extreme heat (high 110F+)"
+    },
+    "columbus": {
+      "name": "Columbus",
+      "total": 6.0,
+      "rank": 8,
+      "main_driver": "Snow (1-6 in in a day)"
     },
     "dallas": {
       "name": "Dallas",
-      "total": 5.9,
-      "rank": 8,
+      "total": 6.0,
+      "rank": 9,
       "main_driver": "Ice storm"
     },
     "charlotte": {
       "name": "Charlotte",
-      "total": 5.6,
-      "rank": 9,
-      "main_driver": "Ice storm"
-    },
-    "columbus": {
-      "name": "Columbus",
-      "total": 5.2,
+      "total": 5.7,
       "rank": 10,
-      "main_driver": "Snow (1-6 in in a day)"
+      "main_driver": "Ice storm"
     },
     "miami": {
       "name": "Miami",
@@ -75,7 +75,7 @@
     },
     "atlanta": {
       "name": "Atlanta",
-      "total": 4.0,
+      "total": 3.9,
       "rank": 13,
       "main_driver": "Ice storm"
     },

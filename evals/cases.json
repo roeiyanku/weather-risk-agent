@@ -4,7 +4,7 @@
     "category": "assignment",
     "turns": ["Which hubs in the Midwest are most exposed to winter disruption?"],
     "expected_tools": [{"name": "rank_hubs", "args": {"region": "Midwest", "hazard": "winter"}}],
-    "facts": [["Minneapolis"], ["10.4"], ["Chicago"]],
+    "facts": [["Minneapolis"], ["10.47", "10.5"], ["Chicago"]],
     "phrases": [],
     "judge": "Minneapolis is ranked first, ahead of Chicago. Mentions extreme cold as Minneapolis's driver."
   },
@@ -31,9 +31,9 @@
     "category": "assignment",
     "turns": ["Why is the Dallas hub's weather disruption risk high?"],
     "expected_tools": [{"name": "explain_hub", "args": {"hub_id": "dallas"}}],
-    "facts": [["ice storm", "ice"], ["5.9"]],
-    "phrases": [["8th", "8 of 15", "eighth", "#8", "rank 8"]],
-    "judge": "Corrects the premise: Dallas is mid-table overall (8 of 15, 5.9 days vs a 6.0 average). Explains its exposure comes from ice storms and storms (wind, hail, tornado)."
+    "facts": [["ice storm", "ice"], ["6.0", "6 days"]],
+    "phrases": [["9th", "9 of 15", "ninth", "#9", "rank 9"]],
+    "judge": "Corrects the premise: Dallas is mid-table overall (9 of 15, 6.0 days vs a 6.2 average). Explains its exposure comes from ice storms and storms (wind, hail, tornado)."
   },
   {
     "id": "investment_priority",

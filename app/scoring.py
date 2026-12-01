@@ -36,13 +36,20 @@ EVENTS = [
 # An event counts as the hub's "worst single event" only if it happens at least once in ~10 years.
 WORST_EVENT_MIN_PER_YEAR = 0.1
 
-# How to count each NOAA event in the daily_weather table (one SQL condition per day).
+# NOAA events are counted over a rolling window: the last WINDOW_YEARS complete years in the data
+# (2006-2025 today). Every year counts equally. The window moves forward when new data is loaded.
+WINDOW_YEARS = 20
+RECENT_YEARS = 5  # "recent change" compares the last 5 years with the 5 before
+
+# How to count each NOAA event: the column it needs and a SQL condition for one day.
+# Rates are counted over the days that HAVE a reading in that column, so missing days are not
+# treated as calm weather (some stations have gaps, e.g. snowfall before 2006).
 NOAA_RULES = {
-    "heavy_snow":   "COALESCE(snow_in, 0) >= 6",
-    "snow":         "COALESCE(snow_in, 0) >= 1 AND COALESCE(snow_in, 0) < 6",
-    "extreme_cold": "tmin_f <= 0",
-    "extreme_heat": "tmax_f >= 110",
-    "high_wind":    "wind_mph >= 40",
+    "heavy_snow":   ("snow_in", "snow_in >= 6"),
+    "snow":         ("snow_in", "snow_in >= 1 AND snow_in < 6"),
+    "extreme_cold": ("tmin_f", "tmin_f <= 0"),
+    "extreme_heat": ("tmax_f", "tmax_f >= 110"),
+    "high_wind":    ("wind_mph", "wind_mph >= 40"),
 }
 
 # Which FEMA column holds each FEMA event's frequency (events per year).
@@ -60,19 +67,46 @@ def load_hubs():
     return {h["id"]: h for h in json.load(open(HUBS_PATH, encoding="utf-8"))}
 
 
-def events_per_year(db, hub_id):
-    """Return {event key: average events per year} for one hub."""
-    counts = {}
+def data_window(db, years=WINDOW_YEARS):
+    """(first year, last year) of the scoring window: the last `years` complete years in the data."""
+    last = int(db.execute("SELECT MAX(substr(date, 1, 4)) FROM daily_weather").fetchone()[0])
+    return last - years + 1, last
 
-    # NOAA: count matching days, divide by the number of years of data.
-    years = db.execute(
-        "SELECT COUNT(DISTINCT substr(date, 1, 4)) FROM daily_weather WHERE hub_id = ?", (hub_id,)
-    ).fetchone()[0]
-    for key, condition in NOAA_RULES.items():
-        days = db.execute(
-            f"SELECT SUM({condition}) FROM daily_weather WHERE hub_id = ?", (hub_id,)
-        ).fetchone()[0]
-        counts[key] = (days or 0) / years
+
+def noaa_rates(db, hub_id, first, last):
+    """{NOAA event key: events per year} between two years, counted over days with a reading."""
+    rates = {}
+    for key, (column, condition) in NOAA_RULES.items():
+        hits, days_with_data = db.execute(
+            f"SELECT SUM(CASE WHEN {condition} THEN 1 ELSE 0 END), COUNT({column}) "
+            "FROM daily_weather WHERE hub_id = ? AND substr(date, 1, 4) BETWEEN ? AND ?",
+            (hub_id, str(first), str(last)),
+        ).fetchone()
+        rates[key] = (hits or 0) * 365.25 / days_with_data if days_with_data else 0.0
+    return rates
+
+
+def recent_change(db, hub_id):
+    """NOAA events per year in the last 5 years vs the 5 before. Shown beside the score, not in it."""
+    _, last = data_window(db)
+    recent = noaa_rates(db, hub_id, last - RECENT_YEARS + 1, last)
+    earlier = noaa_rates(db, hub_id, last - 2 * RECENT_YEARS + 1, last - RECENT_YEARS)
+    labels = {e["key"]: e["label"] for e in EVENTS}
+    return {
+        "recent_years": f"{last - RECENT_YEARS + 1}-{last}",
+        "earlier_years": f"{last - 2 * RECENT_YEARS + 1}-{last - RECENT_YEARS}",
+        "events": [{"event": key, "label": labels[key],
+                    "recent_per_year": round(recent[key], 2), "earlier_per_year": round(earlier[key], 2),
+                    "change_per_year": round(recent[key] - earlier[key], 2)}
+                   for key in NOAA_RULES],
+        "note": "Recent change over two 5-year periods, not a statistically established trend.",
+    }
+
+
+def events_per_year(db, hub_id, years=WINDOW_YEARS):
+    """Return {event key: average events per year} for one hub."""
+    # NOAA: matching days per year over the rolling window.
+    counts = noaa_rates(db, hub_id, *data_window(db, years))
 
     # FEMA: read the frequency straight from the county row. Blank means no modeled risk -> 0.
     columns = ", ".join(FEMA_COLUMNS.values())
@@ -83,11 +117,12 @@ def events_per_year(db, hub_id):
     return counts
 
 
-def score_hub(hub_id, db=None):
+def score_hub(hub_id, db=None, years=WINDOW_YEARS):
     """Full score for one hub, with every step of the working shown."""
     db = db or sqlite3.connect(DB_PATH)
     hub = load_hubs()[hub_id]
-    counts = events_per_year(db, hub_id)
+    counts = events_per_year(db, hub_id, years)
+    first, last = data_window(db, years)
 
     breakdown = []
     for event in EVENTS:
@@ -114,14 +149,15 @@ def score_hub(hub_id, db=None):
         "main_driver": main_driver["event"],
         "worst_single_event": worst["event"] if worst else None,
         "worst_single_event_days": worst["days_per_event"] if worst else 0,
+        "noaa_window": f"{first}-{last}",
         "breakdown": breakdown,
     }
 
 
-def score_all():
+def score_all(years=WINDOW_YEARS):
     """Scores for every hub, highest risk first."""
     db = sqlite3.connect(DB_PATH)
-    scores = [score_hub(hub_id, db) for hub_id in load_hubs()]
+    scores = [score_hub(hub_id, db, years) for hub_id in load_hubs()]
     return sorted(scores, key=lambda s: s["total_disruption_days"], reverse=True)
 
 

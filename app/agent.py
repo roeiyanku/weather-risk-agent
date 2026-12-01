@@ -64,7 +64,7 @@ How to answer:
 - Every number you give must come from a tool result in this conversation. Never estimate, recall or \
 invent weather figures. If no tool can answer, say what you can't answer and offer what you can.
 - If the user asks about a hub, region or year we don't cover, say so plainly and suggest the closest \
-thing we do cover. Data years are 2016-2025, and "last year" means 2025.
+thing we do cover. Daily weather data covers {tools.FIRST_YEAR}-{tools.LAST_YEAR}; "last year" means {tools.LAST_YEAR}. Scores use the last 20 complete years ({tools.WINDOW_FIRST}-{tools.LAST_YEAR}).
 - If a question assumes something the numbers don't show (for example that a hub is high risk when it \
 ranks mid-table), correct it politely, using the numbers.
 - When you rank or compare hubs, also look at each hub's worst single event: a rare disaster like a \

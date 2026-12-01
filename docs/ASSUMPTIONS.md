@@ -10,9 +10,12 @@ This list grows as we build. Each item is a choice we made, and why.
 ## Weather data
 - **Source: NOAA daily station data (GHCN-Daily)**, from the free NCEI Access Data Service API. No key needed.
 - **Each hub uses its city's main airport weather station** (e.g. Denver International). Airports have the most complete records.
-- **Period: 10 full years, 2016–2025.** "Last year" means 2025.
-- **Stored locally in SQLite (`weather.db`)**, so we download once and every answer uses the same data.
-- **Missing snowfall in warm cities counts as zero snow.** The Los Angeles, Miami and Phoenix stations leave snowfall blank on most days because it almost never snows there. Other gaps are tiny (under 15 days in 10 years per hub).
+- **Stored: the last 30 complete years (1996–2025 today).** The download range is worked out from today's date, so each January a new year is added. "Last year" means the latest complete year (2025 today).
+- **Scored: a rolling window of the last 20 complete years (2006–2025 today), each year weighted equally.** Why 20: ten years is too short for rare events. A hub that truly gets heavy snow once every 5 years has a 13.5% chance of showing none in 10 years, but only 1.8% in 20 years. Twenty years still reflects the recent climate. We do not weight recent years more, because the weights would be arbitrary and would amplify noise. This choice was challenged and agreed in a review with a second AI model (ChatGPT).
+- **Checked: the ranking barely depends on the window.** With 10, 20 or 30 years the top 3 stay Minneapolis, Denver and Chicago, and the Spearman rank correlation with the 20-year ranking is 0.96–0.98 (`evals/window_sensitivity.py`). Phoenix moves most (#4 with 10 years, #10 with 30), because its 110°F days are rising.
+- **Recent change is shown beside the score, not inside it:** each NOAA event's rate in the last 5 years vs the 5 before (e.g. Phoenix 110°F days: 41 a year in 2021–2025 vs 32 in 2016–2020). Five years is short, so we call this a recent change, not a trend.
+- **Stored locally in SQLite (`data/weather.db`)**, so every answer uses the same data until the next refresh.
+- **Missing readings are not counted as calm weather.** Each rate is (matching days ÷ days with a reading) × 365.25. This matters for snowfall before 2006, which is mostly blank at some stations (Denver 1%, Seattle 8%, Atlanta 25% of days). The Los Angeles, Miami and Phoenix stations leave snowfall blank on most days because it almost never snows there; their recorded days show no snow, so their snow score is zero.
 
 ## Hurricane and flood data
 - **Source: FEMA National Risk Index (December 2025 version)**, county level, from FEMA's public ArcGIS service. No key needed.
@@ -25,7 +28,8 @@ This list grows as we build. Each item is a choice we made, and why.
 ## What the score means
 - **It measures weather exposure at the location**: how often bad weather happens there.
 - **It does not measure how well a specific building is protected** (backup power, flood barriers, etc.). Public data can't tell us that.
-- **It is based on past weather.** The past is a guide, not a forecast, and the climate is changing.
+- **It is an estimated historical exposure measure, not a calibrated prediction of future disruption days.** The past is a guide, and the climate is changing (see the recent-change indicator).
+- **Events can overlap.** One multi-day storm can count as heavy snow, extreme cold and high wind on the same days, so totals can double-count some disruption. FEMA and NOAA also use different periods and event definitions.
 
 ## Scoring: expected disruption days per year
 Score for each event type = (events per year) × (disruption days per event). A hub's total is the sum over the 11 event types below.

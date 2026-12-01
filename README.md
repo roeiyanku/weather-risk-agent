@@ -29,12 +29,12 @@ data** and **fixed, explainable scoring rules**. The AI never invents a number.
 ```text
 > Why is the Dallas hub's weather disruption risk high?
 
-Dallas isn't actually a high-risk hub. It ranks 8th of our 15 hubs, with an expected 5.9
-disruption days per year, about the same as the average across all hubs (6.0).
+Dallas isn't actually a high-risk hub. It ranks 9th of our 15 hubs, with an expected 6.0
+disruption days per year, just under the average across all hubs (6.2).
 What does disrupt Dallas is a mix of smaller hazards: ice storms (1.84 days a year, the
-largest single item), high wind (1.27), inland flooding (1.15) and hail (0.89)...
+largest single item), high wind (1.30), inland flooding (1.15) and hail (0.89)...
 
-  5.9 days/yr total · rank 8 of 15 · 1.84 days/yr from ice storms (FEMA)
+  6.0 days/yr total · rank 9 of 15 · 1.84 days/yr from ice storms (FEMA)
   Confidence: medium · Tools used: explain_hub
 ```
 
@@ -50,7 +50,7 @@ largest single item), high wind (1.27), inland flooding (1.15) and hail (0.89)..
 | 📊 **Live ranking sidebar** | The deterministic ranking, filterable by region; click a hub to ask why it scores that way. |
 | 🎤 **Voice input** | Speak a question through the browser's speech recognition (Chrome, Edge). |
 | 🔔 **Score-change alerts** | A weekly job refreshes the data, re-scores every hub and posts a webhook alert (for example to Slack) when a score, rank or main driver changes. |
-| ✅ **Tests and evals** | 170 unit tests, plus 14 eval cases graded by code checks and an LLM judge over repeated trials. |
+| ✅ **Tests and evals** | 187 unit tests, plus 14 eval cases graded by code checks and an LLM judge over repeated trials. |
 
 ## 🚀 Quick start
 
@@ -73,7 +73,7 @@ python -m uvicorn app.api:app --port 8000
 python -m app.agent
 ```
 
-`data/weather.db` (4 MB) is included, so no data download is needed. To rebuild it from the public APIs (no keys required):
+`data/weather.db` (12 MB) is included, so no data download is needed. To rebuild it from the public APIs (no keys required):
 
 ```bash
 python -m app.fetch_data
@@ -108,23 +108,23 @@ flowchart LR
     AG -- "JSON answer schema" --> API
 ```
 
-1. **Data:** `fetch_data.py` downloads 10 years (2016–2025) of daily weather for each hub's airport station from **NOAA**, and county hazard frequencies (hurricane, flood, ice storm, tornado, hail) from the **FEMA National Risk Index**. Both are stored in SQLite.
-2. **Scoring:** for each of 11 event types, *events per year × days lost per event*, summed into expected disruption days per year. It also reports each hub's **main driver** and **worst single event**, so a rare but severe hurricane isn't hidden by the yearly average.
+1. **Data:** `fetch_data.py` downloads the last 30 complete years of daily weather for each hub's airport station from **NOAA**, and county hazard frequencies (hurricane, flood, ice storm, tornado, hail) from the **FEMA National Risk Index**. Both are stored in SQLite.
+2. **Scoring:** for each of 11 event types, *events per year × days lost per event*, with NOAA events counted over a **rolling window of the last 20 complete years**, each year weighted equally, summed into expected disruption days per year. It also reports each hub's **main driver** and **worst single event**, so a rare but severe hurricane isn't hidden by the yearly average.
 3. **Agent:** Claude reads the question, calls tools, receives exact numbers, and writes a short answer for a business reader. The answer must match a JSON schema.
 4. **UI:** the page calls `/chat` and shows the answer with stat tiles, a confidence chip, the tools used, and sources and caveats.
 
-**Current ranking** (expected disruption days per year): Minneapolis 12.1 · Denver 9.7 · Chicago 8.1 · Phoenix 6.9 · Kansas City 6.4 · Houston 6.3 · Indianapolis 6.1 · Dallas 5.9 · Charlotte 5.6 · Columbus 5.2 · Miami 4.4 (worst single event: a hurricane, ~7 days) · Memphis 4.3 · Atlanta 4.0 · Seattle 2.9 · Los Angeles 2.0
+**Current ranking** (expected disruption days per year, NOAA window 2006–2025): Minneapolis 12.1 · Denver 10.2 · Chicago 8.9 · Kansas City 6.9 · Indianapolis 6.7 · Houston 6.3 · Phoenix 6.2 · Columbus 6.0 · Dallas 6.0 · Charlotte 5.7 · Miami 4.4 (worst single event: a hurricane, ~7 days) · Memphis 4.3 · Atlanta 3.9 · Seattle 2.9 · Los Angeles 2.0
 
 Full method and the days-lost table: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md). Architecture and design choices: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## 💬 What you can ask
 
-| Question | Tool | Answer (from the live agent) |
+| Question | Tool | Key facts in the answer |
 |---|---|---|
-| Which hubs in the Midwest are most exposed to winter disruption? | `rank_hubs` | Minneapolis, 10.4 winter days a year, about twice Chicago (5.15) |
+| Which hubs in the Midwest are most exposed to winter disruption? | `rank_hubs` | Minneapolis, 10.5 winter days a year, well ahead of Chicago (6.0) |
 | Compare Miami and Houston on hurricane and flood exposure. | `compare_hubs` | Miami: more hurricanes (2.13 vs 1.29 days). Houston: more flooding (2.23 vs 1.56) |
 | What percentage of days in Denver last year had snowfall? | `daily_weather_stat` | 7.1% (26 of 365 days in 2025) |
-| Why is the Dallas hub's weather disruption risk high? | `explain_hub` | Corrects the premise: 8th of 15. Explains ice storms, wind, hail |
+| Why is the Dallas hub's weather disruption risk high? | `explain_hub` | Corrects the premise: 9th of 15. Explains ice storms, wind, hail |
 | How many days did Phoenix reach 100°F in 2024? | `daily_weather_stat` | 143 days |
 | How does the score work? | *(none)* | Explains the method from the documented assumptions |
 
@@ -133,12 +133,14 @@ Full method and the days-lost table: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
 A scheduled job re-scores every hub and alerts when a score changes.
 
 ```text
-Weather risk scores changed for 3 hub(s):
-- Dallas: 5.2 -> 5.9 days/yr (+0.7), rank 10 -> 8
-- Charlotte: score unchanged at 5.6 days/yr, rank 8 -> 9
-- Columbus: score unchanged at 5.2 days/yr, rank 9 -> 10
+Weather risk scores changed for 9 hub(s):
+- Chicago: 8.1 -> 8.9 days/yr (+0.8)
+- Columbus: 5.2 -> 6.0 days/yr (+0.8), rank 10 -> 8
+- Phoenix: 6.9 -> 6.2 days/yr (-0.7), rank 4 -> 7
+- Indianapolis: 6.1 -> 6.7 days/yr (+0.6), rank 7 -> 5, main driver High wind (40+ mph) -> Snow (1-6 in in a day)
+...
 ```
-<sub>Example from a simulated change. Real scores change when NOAA corrects data, FEMA releases a new National Risk Index, or a new year enters the data window.</sub>
+<sub>The real alert when the scoring window moved from 10 to 20 years. Scores change when a new year enters the rolling window (each January), NOAA corrects data, or FEMA releases a new National Risk Index.</sub>
 
 - **What it does:** [`app/alerts.py`](app/alerts.py) compares today's scores (total, rank, main driver) with the last saved ones in [`data/score_snapshot.json`](data/score_snapshot.json). On a change it posts JSON to a webhook: `text` works with Slack incoming webhooks, and `changes` lists the structured changes for any other receiver. It then saves the new scores.
 - **When it runs:** [`.github/workflows/score-alert.yml`](.github/workflows/score-alert.yml) runs every Monday, or on demand with **Actions → score-alert → Run workflow**. It refreshes the NOAA and FEMA data, runs the check, writes the result to the run summary, and on a change commits the new data, which redeploys the live site.
@@ -152,7 +154,8 @@ python -m app.alerts              # check, send the webhook if ALERT_WEBHOOK_URL
 ## ✅ Evaluation
 
 ```bash
-python -m pytest tests -q                 # 170 unit tests, no API calls
+python -m pytest tests -q                 # 187 unit tests, no API calls
+python evals/window_sensitivity.py        # ranking with 10 / 20 / 30-year windows
 python evals/check_cases.py               # checks the expected answers against real tool output
 python evals/run_evals.py --trials 3      # runs the agent on 14 cases (~$4)
 python evals/run_evals.py --case dallas_why_high --no-judge   # one case, code checks only
@@ -163,14 +166,14 @@ Each eval case is graded by:
 | Check | Type | What it verifies |
 |---|---|---|
 | **facts** | code | The expected numbers and facts are in the answer |
-| **phrases** | code | The key wording is there (e.g. "8th" for Dallas) |
+| **phrases** | code | The key wording is there (e.g. "9th" for Dallas) |
 | **grounded** | code | Every key number appears in a tool result or the documented method: no invented numbers |
 | **judge** | LLM | A second Claude call checks the case's expected behaviour (pass/fail with a reason, JSON schema) |
 | **tools** | code, diagnostic | The expected tool and arguments were used (a correct answer reached another way still passes) |
 
 The 14 cases cover the 4 assignment questions, investment decisions, rankings, facts, multi-turn follow-ups, edge cases (unknown hub, year out of range, missing region) and methodology.
 
-**Latest run:** 14/14 cases and 42/42 trials passed (3 trials each), for ~$4. I read every answer and agreed with each judge verdict. Results are in [`evals/results/`](evals/results/).
+**Latest live run:** 14/14 cases and 42/42 trials passed (3 trials each), for ~$4, on the earlier 10-year data. I read every answer and agreed with each judge verdict. The cases have since been updated to the 20-year window and checked against the tools (14/14); the live run is to be repeated. Results are in [`evals/results/`](evals/results/).
 
 ## 📁 Project structure
 
@@ -186,7 +189,7 @@ weather-risk-agent/
 │   └── static/index.html    # chat page (plain HTML/CSS/JS, no build step)
 ├── data/
 │   ├── hubs.json            # the 15 hubs: city, region, coordinates, NOAA station
-│   ├── weather.db           # SQLite: daily_weather (54,795 rows) + fema_risk (15 rows)
+│   ├── weather.db           # SQLite: daily_weather (164,309 rows, 30 years) + fema_risk (15 rows)
 │   └── score_snapshot.json  # last saved scores, compared by the alert job
 ├── evals/
 │   ├── cases.json           # 14 eval cases
@@ -212,7 +215,7 @@ weather-risk-agent/
 - **The "days lost per event" values are estimates** based on public industry reporting, not company closure records. The score is best used to **compare** hubs, not as a forecast.
 - **FEMA data is county level**, so it describes the region, not a specific warehouse site.
 - **The score measures exposure, not protection:** it can't see backup power or flood barriers.
-- **Based on 2016–2025 history.** The climate is changing.
+- **Based on history:** a rolling 20-year window (2006–2025 today). The climate is changing, so each hub also shows its recent change (last 5 years vs the 5 before).
 
 Full list: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md). Next ideas (live NWS alerts, what-if weights): [docs/BACKLOG.md](docs/BACKLOG.md).
 

@@ -18,6 +18,14 @@ HUBS = scoring.load_hubs()
 HUB_IDS = list(HUBS)
 REGIONS = sorted({h["region"] for h in HUBS.values()})
 
+# Years in the data (the last 30 complete years) and the 20-year scoring window inside them.
+# Read once at import: after a data refresh, restart the server (Render redeploys on each data commit).
+_db = sqlite3.connect(scoring.DB_PATH)
+FIRST_YEAR, LAST_YEAR = (int(y) for y in _db.execute(
+    "SELECT MIN(substr(date, 1, 4)), MAX(substr(date, 1, 4)) FROM daily_weather").fetchone())
+WINDOW_FIRST, _ = scoring.data_window(_db)
+_db.close()
+
 # Event types grouped into the hazards people ask about ("winter", "flood", ...).
 HAZARDS = {
     "winter":    ["heavy_snow", "snow", "ice_storm", "extreme_cold"],
@@ -26,6 +34,10 @@ HAZARDS = {
     "flood":     ["inland_flood", "coastal_flood"],
     "hurricane": ["hurricane"],
 }
+
+# Warm-climate stations that leave snowfall blank because it essentially never snows there
+# (see ASSUMPTIONS.md). For them, "no snowfall readings" means zero snow, not unknown.
+NO_SNOW_STATIONS = {"los_angeles", "miami", "phoenix"}
 
 # Daily weather questions: (description, column, SQL rule on that column).
 DAILY_STATS = {
@@ -107,22 +119,30 @@ def explain_hub(hub_id):
         "disruption_days_by_hazard": {h: hazard_days(s, h) for h in HAZARDS},
         "top_3_events": [b["event"] for b in top_events],
         "fema_county": fema_county(hub_id),
+        "recent_change": scoring.recent_change(sqlite3.connect(scoring.DB_PATH), hub_id),
     }
 
 
 def daily_weather_stat(hub_id, stat, year):
     """How many days (and what %) in one year met a simple weather rule, from NOAA daily data."""
     description, column, rule = DAILY_STATS[stat]
-    # Snowfall blanks count as 0 (warm stations often leave it blank, see ASSUMPTIONS.md).
-    value = f"COALESCE({column}, 0)" if column == "snow_in" else column
+    # Only days with a reading count; blank days are reported as missing, not as calm weather.
     db = sqlite3.connect(scoring.DB_PATH)
     matching, days_counted, total = db.execute(
-        f"SELECT SUM({value} {rule}), COUNT({value}), COUNT(*) "
+        f"SELECT SUM({column} {rule}), COUNT({column}), COUNT(*) "
         f"FROM daily_weather WHERE hub_id = ? AND substr(date, 1, 4) = ?",
         (hub_id, str(year)),
     ).fetchone()
     if not total:
-        return {"error": f"No data for {year}. Available years: 2016-2025."}
+        return {"error": f"No data for {year}. Available years: {FIRST_YEAR}-{LAST_YEAR}."}
+    if not days_counted and column == "snow_in" and hub_id in NO_SNOW_STATIONS:
+        return {"hub_id": hub_id, "name": HUBS[hub_id]["name"], "station_id": HUBS[hub_id]["station_id"],
+                "year": year, "rule": description, "matching_days": 0, "days_with_data": 0,
+                "missing_days": total, "percent_of_days": 0.0,
+                "note": "This warm-climate station does not record snowfall because it essentially "
+                        "never snows there, so the count is taken as zero."}
+    if not days_counted:
+        return {"error": f"The {HUBS[hub_id]['name']} station has no {column} readings in {year}."}
     return {
         "hub_id": hub_id,
         "name": HUBS[hub_id]["name"],
@@ -154,7 +174,7 @@ HAZARD = {"type": "string", "enum": list(HAZARDS),
 # Shared caveats every tool description repeats, so Claude always has them in view.
 SCORE_NOTE = ("Scores are expected disruption days per year: events per year x estimated days lost per event, "
               "summed over 11 event types. Snow, cold, heat and wind are counted from NOAA airport-station data "
-              "(2016-2025); ice storm, tornado, hail, flood and hurricane frequencies come from FEMA's National "
+              f"(the last 20 complete years, {WINDOW_FIRST}-{LAST_YEAR}, each year weighted equally); ice storm, tornado, hail, flood and hurricane frequencies come from FEMA's National "
               "Risk Index for the hub's county. The days-lost values are estimates, not company records.")
 
 # Schemas are written to work with strict tool use (strict: true), which does not allow
@@ -209,7 +229,10 @@ TOOLS = [
                        "or 'tell me about hub X' questions. It returns every event type with its events per year, "
                        "days lost per event and resulting disruption days, the totals per hazard, the main "
                        "driver, the worst single event, the hub's overall rank out of 15 and the average across "
-                       "all hubs. If the user's question assumes something the numbers do not show (for example "
+                       "all hubs. It also returns recent_change: each NOAA event's rate in the last 5 years vs "
+                       "the 5 before. Use it to say whether a hazard has recently grown or eased, call it a "
+                       "recent change rather than a trend, and note that 5 years is short. "
+                       "If the user's question assumes something the numbers do not show (for example "
                        "that a hub is high risk when it ranks mid-table), say so plainly. " + SCORE_NOTE,
         "input_schema": {
             "type": "object",
@@ -225,7 +248,9 @@ TOOLS = [
                        "weather station, and what percentage of days that is. Use this for factual weather "
                        "questions such as 'what percentage of days in Denver last year had snowfall' or 'how "
                        "many 100F days did Phoenix have in 2024'. Data is NOAA daily station data for "
-                       "2016-2025 only; 'last year' means 2025. Call it once per year when the user asks about "
+                       f"{FIRST_YEAR}-{LAST_YEAR} only; 'last year' means {LAST_YEAR}. Some stations have "
+                       "gaps (for example snowfall before 2006), so check days_with_data and missing_days. "
+                       "Call it once per year when the user asks about "
                        "several years. It returns matching days, days with data, missing days and the "
                        "percentage. It does not give risk scores (use explain_hub or rank_hubs for those).",
         "input_schema": {
@@ -234,8 +259,8 @@ TOOLS = [
                 "hub_id": HUB_ID,
                 "stat": {"type": "string", "enum": list(DAILY_STATS),
                          "description": "; ".join(f"{k} = {v[0]}" for k, v in DAILY_STATS.items())},
-                "year": {"type": "integer", "enum": list(range(2016, 2026)),
-                         "description": "Calendar year, 2016-2025."},
+                "year": {"type": "integer", "enum": list(range(FIRST_YEAR, LAST_YEAR + 1)),
+                         "description": f"Calendar year, {FIRST_YEAR}-{LAST_YEAR}."},
             },
             "required": ["hub_id", "stat", "year"],
             "additionalProperties": False,

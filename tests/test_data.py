@@ -18,12 +18,23 @@ def test_hub_list_is_well_formed():
 
 
 @pytest.mark.parametrize("hub", HUBS, ids=lambda h: h["id"])
-def test_every_hub_has_10_years_of_daily_weather(hub):
-    days, first, last = DB.execute(
-        "SELECT COUNT(*), MIN(date), MAX(date) FROM daily_weather WHERE hub_id = ?", (hub["id"],)
+def test_every_hub_has_30_years_of_daily_weather(hub):
+    first, last = DB.execute(
+        "SELECT MIN(date), MAX(date) FROM daily_weather WHERE hub_id = ?", (hub["id"],)
     ).fetchone()
-    assert (first, last) == ("2016-01-01", "2025-12-31")
-    assert days == 3653  # 10 years incl. 3 leap days
+    assert last.endswith("-12-31") and int(last[:4]) - int(first[:4]) == 29  # 30 complete years
+
+
+@pytest.mark.parametrize("hub", HUBS, ids=lambda h: h["id"])
+def test_scoring_window_is_almost_complete(hub):
+    """The 20-year scoring window has a row for at least 99% of days (Denver has a 2-month gap)."""
+    last = int(DB.execute("SELECT MAX(substr(date, 1, 4)) FROM daily_weather").fetchone()[0])
+    first = last - 19
+    days = DB.execute(
+        "SELECT COUNT(*) FROM daily_weather WHERE hub_id = ? AND substr(date, 1, 4) BETWEEN ? AND ?",
+        (hub["id"], str(first), str(last)),
+    ).fetchone()[0]
+    assert days >= 0.99 * 7305  # 20 years incl. 5 leap days
 
 
 @pytest.mark.parametrize("hub", HUBS, ids=lambda h: h["id"])

@@ -35,7 +35,7 @@ def test_miami_vs_houston():
 def test_denver_snow_percentage_2025():
     r = tools.run_tool("daily_weather_stat", {"hub_id": "denver", "stat": "snowfall_any", "year": 2025})
     assert r["matching_days"] == 26
-    assert r["days_with_data"] == 365
+    assert r["days_with_data"] == 364 and r["missing_days"] == 1  # one blank day is reported, not counted
     assert r["percent_of_days"] == 7.1
 
 
@@ -58,9 +58,27 @@ def test_daily_stat_percent_matches_counts():
     assert r["percent_of_days"] == pytest.approx(100 * r["matching_days"] / r["days_with_data"], abs=0.1)
 
 
-def test_warm_station_snow_blanks_count_as_zero():
+def test_warm_station_reports_snow_gaps_instead_of_counting_them():
     r = tools.run_tool("daily_weather_stat", {"hub_id": "miami", "stat": "snowfall_any", "year": 2025})
-    assert r["matching_days"] == 0 and r["missing_days"] == 0
+    assert r["matching_days"] == 0 and r["missing_days"] > 0
+    assert r["days_with_data"] + r["missing_days"] == 365
+
+
+def test_warm_station_with_no_snow_readings_answers_zero():
+    r = tools.run_tool("daily_weather_stat", {"hub_id": "los_angeles", "stat": "snowfall_any", "year": 2025})
+    assert "error" not in r and r["matching_days"] == 0 and "never snows" in r["note"]
+
+
+def test_old_years_are_available_with_gaps_reported():
+    r = tools.run_tool("daily_weather_stat", {"hub_id": "denver", "stat": "snowfall_any", "year": 1997})
+    assert r["missing_days"] > 300  # Denver's snowfall record before 2006 is mostly blank
+
+
+def test_explain_hub_shows_recent_change():
+    r = tools.run_tool("explain_hub", {"hub_id": "phoenix"})
+    heat = next(e for e in r["recent_change"]["events"] if e["event"] == "extreme_heat")
+    assert heat["recent_per_year"] > heat["earlier_per_year"]  # Phoenix's 110F days rose recently
+    assert "not a statistically established trend" in r["recent_change"]["note"]
 
 
 # ---------- Bad inputs are rejected with a message, never a crash ----------
