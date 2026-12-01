@@ -28,6 +28,8 @@ CASES = json.load(open("evals/cases.json"))
 def check_case(case):
     problems = []
     outputs = []
+    if case.get("live"):  # live data (e.g. today's NWS alerts) has no fixed expected answer to check
+        return problems
     for call in case["expected_tools"]:
         result = tools.run_tool(call["name"], call["args"])
         if "error" in result:

@@ -141,3 +141,47 @@ def test_no_main_driver_for_zero_exposure():
     hubs = tools.run_tool("rank_hubs", {"region": "West", "hazard": "heat"})["hubs"]
     seattle = next(h for h in hubs if h["hub_id"] == "seattle")
     assert seattle["disruption_days_per_year"] == 0 and seattle["main_driver"] is None
+
+
+# ---------- Live NWS alerts (the NWS API is faked: no network in tests) ----------
+
+def fake_nws(features_by_lat):
+    def get(url):
+        lat = float(url.split("point=")[1].split(",")[0])
+        if features_by_lat.get(lat) == "fail":
+            raise OSError("network down")
+        return {"features": [{"properties": p} for p in features_by_lat.get(lat, [])]}
+    return get
+
+
+def test_active_alerts_for_one_hub(monkeypatch):
+    seattle = tools.HUBS["seattle"]
+    monkeypatch.setattr(tools, "_get_json", fake_nws({seattle["lat"]: [
+        {"event": "Wind Advisory", "severity": "Moderate", "urgency": "Expected", "certainty": "Likely",
+         "headline": "Wind Advisory until 10PM", "effective": "2026-11-30T17:39:00-08:00",
+         "ends": "2026-11-30T22:00:00-08:00", "senderName": "NWS Seattle WA"}]}))
+    r = tools.run_tool("get_active_alerts", {"hub_id": "seattle"})
+    alert = r["hubs"][0]["active_alerts"][0]
+    assert alert["event"] == "Wind Advisory" and alert["hazard_group"] == "storms"
+    assert "not part of the long-term disruption score" in r["note"]
+
+
+def test_active_alerts_all_hubs_with_partial_failure(monkeypatch):
+    monkeypatch.setattr(tools, "_get_json", fake_nws({tools.HUBS["miami"]["lat"]: "fail"}))
+    r = tools.run_tool("get_active_alerts", {})
+    assert len(r["hubs"]) == 15
+    miami = next(h for h in r["hubs"] if h["hub_id"] == "miami")
+    assert "error" in miami and all(h.get("active_alerts") == [] for h in r["hubs"] if h["hub_id"] != "miami")
+
+
+def test_active_alerts_service_down(monkeypatch):
+    monkeypatch.setattr(tools, "_get_json", fake_nws({h["lat"]: "fail" for h in tools.HUBS.values()}))
+    assert "could not be reached" in tools.run_tool("get_active_alerts", {})["error"]
+
+
+@pytest.mark.parametrize("event, group", [
+    ("Winter Storm Warning", "winter"), ("Excessive Heat Warning", "heat"), ("Hurricane Watch", "hurricane"),
+    ("Flash Flood Warning", "flood"), ("Tornado Warning", "storms"), ("Dense Fog Advisory", "other"),
+])
+def test_alert_hazard_groups(event, group):
+    assert tools.alert_hazard(event) == group

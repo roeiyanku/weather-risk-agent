@@ -43,14 +43,15 @@ largest single item), high wind (1.30), inland flooding (1.15) and hail (0.89)..
 | | |
 |---|---|
 | 🧮 **Deterministic scoring** | Every hub gets one easy-to-read KPI, *expected disruption days per year*, computed in Python from 11 event types. The same input always gives the same result. |
-| 🛠 **Tool-using agent** | Claude picks one of 4 strict, JSON-schema tools (`rank_hubs`, `compare_hubs`, `explain_hub`, `daily_weather_stat`) and explains what the tool returns. |
+| 🛠 **Tool-using agent** | Claude picks one of 5 strict, JSON-schema tools (`rank_hubs`, `compare_hubs`, `explain_hub`, `daily_weather_stat`, `get_active_alerts`) and explains what the tool returns. |
 | 📐 **Structured output** | Tool inputs are validated against JSON schemas, and the final answer is forced into a JSON schema (`answer`, `key_numbers`, `confidence`, `caveats`, `data_sources`). |
 | 🔎 **Grounded and honest** | Numbers come only from tools. The agent corrects false premises ("Dallas isn't high risk"), declines what it can't cover (Boston, 2012, the Northeast) and lists caveats. |
 | 💬 **Follow-ups** | Conversation memory per browser session: *"Compare Miami and Houston"* → *"What about Charlotte?"* |
 | 📊 **Live ranking sidebar** | The deterministic ranking, filterable by region; click a hub to ask why it scores that way. |
 | 🎤 **Voice input** | Speak a question through the browser's speech recognition (Chrome, Edge). |
+| 🌩 **Live weather alerts** | Active National Weather Service warnings and advisories for any hub, shown as current conditions next to (not inside) the long-term score. |
 | 🔔 **Score-change alerts** | A weekly job refreshes the data, re-scores every hub and posts a webhook alert (for example to Slack) when a score, rank or main driver changes. |
-| ✅ **Tests and evals** | 187 unit tests, plus 14 eval cases graded by code checks and an LLM judge over repeated trials. |
+| ✅ **Tests and evals** | 205 unit tests, plus 15 eval cases graded by code checks and an LLM judge over repeated trials. |
 
 ## 🚀 Quick start
 
@@ -105,6 +106,7 @@ flowchart LR
     F["fetch_data.py"] -- "one-time load" --> DB
     N["NOAA NCEI API<br/>daily weather"] --> F
     E["FEMA National Risk Index<br/>ArcGIS API"] --> F
+    T -- "live alerts" --> NWS["National Weather Service<br/>active alerts API"]
     AG -- "JSON answer schema" --> API
 ```
 
@@ -126,6 +128,7 @@ Full method and the days-lost table: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
 | What percentage of days in Denver last year had snowfall? | `daily_weather_stat` | 7.1% (26 of 365 days in 2025) |
 | Why is the Dallas hub's weather disruption risk high? | `explain_hub` | Corrects the premise: 8th of 15. Explains ice storms, wind, hail |
 | How many days did Phoenix reach 100°F in 2024? | `daily_weather_stat` | 143 days |
+| Are there any weather alerts at our hubs right now? | `get_active_alerts` | Live National Weather Service warnings and advisories per hub, kept separate from the long-term score |
 | How does the score work? | *(none)* | Explains the method from the documented assumptions |
 
 ## 🔔 Score-change alerts (bonus)
@@ -154,10 +157,10 @@ python -m app.alerts              # check, send the webhook if ALERT_WEBHOOK_URL
 ## ✅ Evaluation
 
 ```bash
-python -m pytest tests -q                 # 187 unit tests, no API calls
+python -m pytest tests -q                 # 205 unit tests, no API calls
 python evals/window_sensitivity.py        # ranking with 10 / 20 / 30-year windows
 python evals/check_cases.py               # checks the expected answers against real tool output
-python evals/run_evals.py --trials 3      # runs the agent on 14 cases (~$4)
+python evals/run_evals.py --trials 3      # runs the agent on 15 cases (~$4)
 python evals/run_evals.py --case dallas_why_high --no-judge   # one case, code checks only
 ```
 
@@ -171,7 +174,7 @@ Each eval case is graded by:
 | **judge** | LLM | A second Claude call checks the case's expected behaviour (pass/fail with a reason, JSON schema) |
 | **tools** | code, diagnostic | The expected tool and arguments were used (a correct answer reached another way still passes) |
 
-The 14 cases cover the 4 assignment questions, investment decisions, rankings, facts, multi-turn follow-ups, edge cases (unknown hub, year out of range, missing region) and methodology.
+The 15 cases cover the 4 assignment questions, live alerts, investment decisions, rankings, facts, multi-turn follow-ups, edge cases (unknown hub, year out of range, missing region) and methodology.
 
 **Latest live run:** 14/14 cases and 42/42 trials passed (3 trials each), for ~$4, on the earlier 10-year data. I read every answer and agreed with each judge verdict. The cases have since been updated to the 20-year window and checked against the tools (14/14); the live run is to be repeated. Results are in [`evals/results/`](evals/results/).
 
@@ -182,7 +185,7 @@ weather-risk-agent/
 ├── app/                     # the application (a Python package)
 │   ├── fetch_data.py        # NOAA + FEMA APIs → data/weather.db (standard library only)
 │   ├── scoring.py           # deterministic KPI: expected disruption days per year
-│   ├── tools.py             # 4 agent tools: JSON schemas, functions, validation
+│   ├── tools.py             # 5 agent tools: JSON schemas, functions, validation
 │   ├── agent.py             # Claude tool loop, system prompt, answer schema, terminal chat
 │   ├── api.py               # FastAPI: GET / · GET /hubs · GET /health · POST /chat
 │   ├── alerts.py            # bonus: score-change alert + webhook
@@ -192,7 +195,7 @@ weather-risk-agent/
 │   ├── weather.db           # SQLite: daily_weather (164,309 rows, 30 years) + fema_risk (15 rows)
 │   └── score_snapshot.json  # last saved scores, compared by the alert job
 ├── evals/
-│   ├── cases.json           # 14 eval cases
+│   ├── cases.json           # 15 eval cases
 │   ├── check_cases.py       # validates expected answers against the data
 │   ├── run_evals.py         # runs and grades the agent
 │   └── results/             # saved eval runs

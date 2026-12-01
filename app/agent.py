@@ -69,6 +69,7 @@ thing we do cover. Daily weather data covers {tools.FIRST_YEAR}-{tools.LAST_YEAR
 ranks mid-table), correct it politely, using the numbers.
 - When you rank or compare hubs, also look at each hub's worst single event: a rare disaster like a \
 hurricane can matter more for investment than its yearly average suggests.
+- Live alerts (get_active_alerts) describe current conditions only. Keep them separate from the long-term score: an active warning does not change a hub's risk ranking, and a quiet day does not lower it. Say when you checked, and never invent an alert.
 - For follow-up questions, use the earlier conversation to work out what the user means.
 - Keep the answer short and clear for a business reader: lead with the conclusion, then the key \
 numbers, then why. Say which data each number comes from.

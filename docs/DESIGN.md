@@ -31,7 +31,7 @@ flowchart TB
     subgraph Server["Web service (Docker on Render)"]
         API["FastAPI · api.py<br/>GET / · GET /hubs · GET /health · POST /chat<br/>sessions in memory"]
         AG["Agent · agent.py<br/>Claude tool-use loop"]
-        T["Tools · tools.py<br/>4 tools, strict JSON schemas"]
+        T["Tools · tools.py<br/>5 tools, strict JSON schemas"]
         S["Scoring · scoring.py<br/>deterministic KPI"]
         DB[("SQLite · weather.db")]
     end
@@ -50,6 +50,7 @@ flowchart TB
     T --> S
     API -- "score_all()" --> S
     S -- SQL --> DB
+    T -- "get_active_alerts (live)" --> NWS["National Weather Service<br/>active alerts API"]
     N --> F
     E --> F
     F --> DB
@@ -62,7 +63,7 @@ flowchart TB
 | **Chat page** (`static/index.html`) | Sends questions; shows answers as text, stat tiles, confidence, tools, sources and caveats; shows the live hub ranking; voice input | `POST /chat`, `GET /hubs` (JSON over HTTP) |
 | **API** (`api.py`) | HTTP layer. Keeps one `Agent` per `session_id` in memory (LRU, max 200), so follow-up questions work. Strips raw tool results from responses. Optional access code. Maps errors to clear 502/503 responses | Agent; Scoring (for `/hubs`) |
 | **Agent** (`agent.py`) | The tool-use loop: sends the conversation, system prompt and tool definitions to Claude; runs the tools Claude asks for; returns all results of a turn in one message (failed calls marked `is_error`); repeats until Claude gives its final answer (max 10 rounds) | Claude API; Tools |
-| **Tools** (`tools.py`) | 4 functions, each with a strict JSON schema: `rank_hubs`, `compare_hubs`, `explain_hub`, `daily_weather_stat`. `run_tool()` validates input with `jsonschema` and returns `{"error": ...}` instead of raising | Scoring; SQLite |
+| **Tools** (`tools.py`) | 5 functions, each with a strict JSON schema: `rank_hubs`, `compare_hubs`, `explain_hub`, `daily_weather_stat`, and `get_active_alerts` (live NWS warnings, fetched in parallel per hub, never part of the score). `run_tool()` validates input with `jsonschema` and returns `{"error": ...}` instead of raising | Scoring; SQLite; NWS API (alerts only) |
 | **Scoring** (`scoring.py`) | The KPI: expected disruption days per year, plus main driver and worst single event | SQLite |
 | **Data loader** (`fetch_data.py`) | Downloads NOAA and FEMA data into SQLite. Standard library only, safe to re-run | NOAA and FEMA public APIs (no keys) |
 
@@ -140,7 +141,9 @@ scoring is tested without the LLM, and the agent loop is tested with a fake Clau
 ## 4. Data storage choice: SQLite
 
 **Decision:** download the public data once with `app/fetch_data.py` and store it in a single SQLite file,
-`data/weather.db`. The agent queries that file and never calls NOAA or FEMA while answering.
+`data/weather.db`. The agent queries that file and never calls NOAA or FEMA while answering. The one
+exception is `get_active_alerts`, which by nature must be live: it calls the National Weather Service at
+question time, is never stored, and never feeds the score.
 
 | Table | Rows | Key | Columns |
 |---|---|---|---|
@@ -223,7 +226,7 @@ were arbitrary and it hid hurricanes.
   Denver in 2025), scoring (deterministic, totals add up, climate sanity checks), tools (the 4 assignment
   answers, 11 bad inputs, strict-schema compatibility), the agent loop (fake Claude client), the API, and
   the eval graders.
-- **14 eval cases** run against the real agent (`evals/run_evals.py`). Each one is graded by code
+- **15 eval cases** (one of them on live alerts, judged only on behaviour) run against the real agent (`evals/run_evals.py`). Each one is graded by code
   checks (facts, phrases, **grounding**: every key number must appear in a tool result or the
   documented method) and by an **LLM judge** against a written expected behaviour. Each case runs
   several times (`--trials`), because the agent isn't deterministic. The tool-path check is

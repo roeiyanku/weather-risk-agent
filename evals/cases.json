@@ -135,5 +135,28 @@
     "facts": [["2.9"], ["14"]],
     "phrases": [],
     "judge": "Says Seattle is among the lowest-risk hubs (14 of 15, 2.9 days a year) and names ice storms as its main exposure."
+  },
+  {
+    "id": "live_alerts_seattle",
+    "category": "live",
+    "live": true,
+    "turns": [
+      "Are there any active weather alerts at the Seattle hub right now?"
+    ],
+    "expected_tools": [
+      {
+        "name": "get_active_alerts",
+        "args": {
+          "hub_id": "seattle"
+        }
+      }
+    ],
+    "facts": [
+      [
+        "Seattle"
+      ]
+    ],
+    "phrases": [],
+    "judge": "Reports the National Weather Service alerts currently in effect for Seattle (or clearly says there are none), says they are live/current conditions checked now, keeps them separate from the long-term disruption score, and does not invent alerts. If the service could not be reached, says so plainly."
   }
 ]

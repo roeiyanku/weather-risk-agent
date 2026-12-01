@@ -25,6 +25,12 @@ This list grows as we build. Each item is a choice we made, and why.
 - **Caution, flood scores:** FEMA's 0–100 flood scores are 95–100 for every one of our big-city counties, so they can't tell our hubs apart. Flood losses in dollars mostly reflect county size (Los Angeles County is largest). For scoring we will use **flood events per year** instead.
 - **Caution, Phoenix:** FEMA gives Maricopa County the most inland flood events per year (8.5), from desert flash floods. That is real, but it may surprise readers, so we explain it rather than hide it.
 
+## Live weather alerts
+- **Source: US National Weather Service active alerts (api.weather.gov)**, free, no key, looked up for each hub's point at question time.
+- **They describe current conditions only and are never part of the score.** An active warning doesn't raise a hub's long-term ranking, and a quiet day doesn't lower it.
+- **We map each NWS event to one of our hazard groups** by words in its name (e.g. "Winter Storm Warning" → winter); anything else is "other".
+- **US only, and they depend on the NWS service being up.** If it can't be reached, the agent says so.
+
 ## What the score means
 - **It measures weather exposure at the location**: how often bad weather happens there.
 - **It does not measure how well a specific building is protected** (backup power, flood barriers, etc.). Public data can't tell us that.

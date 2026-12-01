@@ -9,6 +9,9 @@ The LLM never calculates numbers itself; it only picks a tool and explains the r
 """
 import json
 import sqlite3
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 
 import jsonschema
 
@@ -161,6 +164,66 @@ def daily_weather_stat(hub_id, stat, year):
     }
 
 
+# Live alerts from the US National Weather Service (free, no key). Not part of the risk score.
+NWS_ALERTS_URL = "https://api.weather.gov/alerts/active?point={lat},{lon}"
+NWS_HEADERS = {"User-Agent": "weather-risk-agent (demo)", "Accept": "application/geo+json"}
+
+# Which of our hazard groups an NWS alert type belongs to, matched on words in the event name.
+ALERT_HAZARDS = [
+    ("hurricane", ["hurricane", "tropical", "storm surge"]),
+    ("winter", ["winter", "snow", "blizzard", "ice", "freez", "frost", "cold", "chill", "sleet"]),
+    ("heat", ["heat"]),
+    ("flood", ["flood"]),
+    ("storms", ["tornado", "thunderstorm", "wind", "hail", "gale", "squall", "dust"]),
+]
+
+
+def _get_json(url):
+    """GET a JSON document from the NWS API (separated so tests can replace it)."""
+    request = urllib.request.Request(url, headers=NWS_HEADERS)
+    with urllib.request.urlopen(request, timeout=15) as response:
+        return json.load(response)
+
+
+def alert_hazard(event):
+    name = event.lower()
+    return next((group for group, words in ALERT_HAZARDS if any(w in name for w in words)), "other")
+
+
+def get_active_alerts(hub_id=None):
+    """Weather alerts in effect right now at one hub (or every hub), from the National Weather Service."""
+    hub_ids = [hub_id] if hub_id else HUB_IDS
+    checked_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with ThreadPoolExecutor(max_workers=len(hub_ids)) as pool:  # one request per hub, in parallel
+        result = list(pool.map(_hub_alerts, hub_ids))
+    if all("error" in r for r in result):
+        return {"error": "The National Weather Service alerts service could not be reached. Try again shortly."}
+    return {"source": "US National Weather Service, active alerts (api.weather.gov)", "checked_at": checked_at,
+            "hubs": result,
+            "note": "Live conditions only. These alerts are not part of the long-term disruption score."}
+
+
+def _hub_alerts(hid):
+    """Active NWS alerts for one hub's location."""
+    hub = HUBS[hid]
+    try:
+        data = _get_json(NWS_ALERTS_URL.format(lat=hub["lat"], lon=hub["lon"]))
+    except Exception as e:  # network, timeout or API error: report it, don't crash the agent
+        return {"hub_id": hid, "name": hub["name"], "error": f"NWS request failed: {e.__class__.__name__}"}
+    alerts = [{
+        "event": p.get("event"),
+        "hazard_group": alert_hazard(p.get("event") or ""),
+        "severity": p.get("severity"),
+        "urgency": p.get("urgency"),
+        "certainty": p.get("certainty"),
+        "headline": p.get("headline"),
+        "effective": p.get("effective"),
+        "ends": p.get("ends") or p.get("expires"),
+        "issued_by": p.get("senderName"),
+    } for p in (f["properties"] for f in data.get("features", []))]
+    return {"hub_id": hid, "name": hub["name"], "active_alerts": alerts}
+
+
 def fema_county(hub_id):
     db = sqlite3.connect(scoring.DB_PATH)
     county, state, version = db.execute(
@@ -271,6 +334,24 @@ TOOLS = [
             "additionalProperties": False,
         },
         "function": daily_weather_stat,
+    },
+    {
+        "name": "get_active_alerts",
+        "description": "Get the weather alerts in effect right now (warnings, watches and advisories) at one hub, "
+                       "or at every hub if hub_id is left out, live from the US National Weather Service. Use "
+                       "this for questions about current or upcoming conditions, such as 'is there a storm "
+                       "warning at Chicago now?' or 'which hubs have active weather alerts?'. Do not use it for "
+                       "long-term risk or investment questions: it shows today's conditions only and is not "
+                       "part of the disruption score (use rank_hubs, compare_hubs or explain_hub for that). "
+                       "Each alert has its event type, our hazard group, NWS severity, urgency and certainty, "
+                       "a headline and its end time. An empty list means no alerts are in effect; an error "
+                       "means the NWS service could not be reached, which you should say plainly.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"hub_id": {**HUB_ID, "description": "Hub id, e.g. 'denver'. Leave out to check every hub."}},
+            "additionalProperties": False,
+        },
+        "function": get_active_alerts,
     },
 ]
 
