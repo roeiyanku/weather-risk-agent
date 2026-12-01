@@ -1,0 +1,95 @@
+{
+  "saved_at": "2026-12-01T03:20:14Z",
+  "scores": {
+    "minneapolis": {
+      "name": "Minneapolis",
+      "total": 12.1,
+      "rank": 1,
+      "main_driver": "Extreme cold (low 0F or less)"
+    },
+    "denver": {
+      "name": "Denver",
+      "total": 9.7,
+      "rank": 2,
+      "main_driver": "Snow (1-6 in in a day)"
+    },
+    "chicago": {
+      "name": "Chicago",
+      "total": 8.1,
+      "rank": 3,
+      "main_driver": "Snow (1-6 in in a day)"
+    },
+    "phoenix": {
+      "name": "Phoenix",
+      "total": 6.9,
+      "rank": 4,
+      "main_driver": "Extreme heat (high 110F+)"
+    },
+    "kansas_city": {
+      "name": "Kansas City",
+      "total": 6.4,
+      "rank": 5,
+      "main_driver": "Ice storm"
+    },
+    "houston": {
+      "name": "Houston",
+      "total": 6.3,
+      "rank": 6,
+      "main_driver": "Ice storm"
+    },
+    "indianapolis": {
+      "name": "Indianapolis",
+      "total": 6.1,
+      "rank": 7,
+      "main_driver": "High wind (40+ mph)"
+    },
+    "dallas": {
+      "name": "Dallas",
+      "total": 5.9,
+      "rank": 8,
+      "main_driver": "Ice storm"
+    },
+    "charlotte": {
+      "name": "Charlotte",
+      "total": 5.6,
+      "rank": 9,
+      "main_driver": "Ice storm"
+    },
+    "columbus": {
+      "name": "Columbus",
+      "total": 5.2,
+      "rank": 10,
+      "main_driver": "Snow (1-6 in in a day)"
+    },
+    "miami": {
+      "name": "Miami",
+      "total": 4.4,
+      "rank": 11,
+      "main_driver": "Hurricane"
+    },
+    "memphis": {
+      "name": "Memphis",
+      "total": 4.3,
+      "rank": 12,
+      "main_driver": "Ice storm"
+    },
+    "atlanta": {
+      "name": "Atlanta",
+      "total": 4.0,
+      "rank": 13,
+      "main_driver": "Ice storm"
+    },
+    "seattle": {
+      "name": "Seattle",
+      "total": 2.9,
+      "rank": 14,
+      "main_driver": "Ice storm"
+    },
+    "los_angeles": {
+      "name": "Los Angeles",
+      "total": 2.0,
+      "rank": 15,
+      "main_driver": "Inland flood"
+    }
+  }
+}

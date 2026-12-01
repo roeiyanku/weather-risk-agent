@@ -1,0 +1,52 @@
+# Bonus: a scheduled alert when a hub's risk score changes.
+# Every Monday (or on demand from the Actions tab): refresh the NOAA + FEMA data, re-score every hub,
+# and compare with data/score_snapshot.json. On a change it posts to the ALERT_WEBHOOK_URL secret
+# (e.g. a Slack incoming webhook, optional), writes the alert to the run summary, and commits the new
+# data and scores, which redeploys the live site with them.
+name: score-alert
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"  # Mondays 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: "Re-download NOAA and FEMA data first"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write  # to commit updated scores
+
+concurrency: score-alert
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Refresh NOAA and FEMA data
+        if: github.event_name == 'schedule' || inputs.refresh
+        run: python -m app.fetch_data
+
+      - name: Check for score changes
+        id: check
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: python -m app.alerts
+
+      - name: Save new data and scores
+        if: steps.check.outputs.status != 'unchanged'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git commit -m "Update hub scores (score-alert: ${{ steps.check.outputs.status }})"
+          git push

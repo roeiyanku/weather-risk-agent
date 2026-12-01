@@ -49,7 +49,8 @@ largest single item), high wind (1.27), inland flooding (1.15) and hail (0.89)..
 | 💬 **Follow-ups** | Conversation memory per browser session: *"Compare Miami and Houston"* → *"What about Charlotte?"* |
 | 📊 **Live ranking sidebar** | The deterministic ranking, filterable by region; click a hub to ask why it scores that way. |
 | 🎤 **Voice input** | Speak a question through the browser's speech recognition (Chrome, Edge). |
-| ✅ **Tests and evals** | 160 unit tests, plus 14 eval cases graded by code checks and an LLM judge over repeated trials. |
+| 🔔 **Score-change alerts** | A weekly job refreshes the data, re-scores every hub and posts a webhook alert (for example to Slack) when a score, rank or main driver changes. |
+| ✅ **Tests and evals** | 170 unit tests, plus 14 eval cases graded by code checks and an LLM judge over repeated trials. |
 
 ## 🚀 Quick start
 
@@ -127,10 +128,31 @@ Full method and the days-lost table: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
 | How many days did Phoenix reach 100°F in 2024? | `daily_weather_stat` | 143 days |
 | How does the score work? | *(none)* | Explains the method from the documented assumptions |
 
+## 🔔 Score-change alerts (bonus)
+
+A scheduled job re-scores every hub and alerts when a score changes.
+
+```text
+Weather risk scores changed for 3 hub(s):
+- Dallas: 5.2 -> 5.9 days/yr (+0.7), rank 10 -> 8
+- Charlotte: score unchanged at 5.6 days/yr, rank 8 -> 9
+- Columbus: score unchanged at 5.2 days/yr, rank 9 -> 10
+```
+<sub>Example from a simulated change. Real scores change when NOAA corrects data, FEMA releases a new National Risk Index, or a new year enters the data window.</sub>
+
+- **What it does:** [`app/alerts.py`](app/alerts.py) compares today's scores (total, rank, main driver) with the last saved ones in [`data/score_snapshot.json`](data/score_snapshot.json). On a change it posts JSON to a webhook: `text` works with Slack incoming webhooks, and `changes` lists the structured changes for any other receiver. It then saves the new scores.
+- **When it runs:** [`.github/workflows/score-alert.yml`](.github/workflows/score-alert.yml) runs every Monday, or on demand with **Actions → score-alert → Run workflow**. It refreshes the NOAA and FEMA data, runs the check, writes the result to the run summary, and on a change commits the new data, which redeploys the live site.
+- **Setup:** add a repository secret `ALERT_WEBHOOK_URL`. Without it, alerts still appear in the run summary.
+
+```bash
+python -m app.alerts --dry-run    # check and print only
+python -m app.alerts              # check, send the webhook if ALERT_WEBHOOK_URL is set, save
+```
+
 ## ✅ Evaluation
 
 ```bash
-python -m pytest tests -q                 # 160 unit tests, no API calls
+python -m pytest tests -q                 # 170 unit tests, no API calls
 python evals/check_cases.py               # checks the expected answers against real tool output
 python evals/run_evals.py --trials 3      # runs the agent on 14 cases (~$4)
 python evals/run_evals.py --case dallas_why_high --no-judge   # one case, code checks only
@@ -160,10 +182,12 @@ weather-risk-agent/
 │   ├── tools.py             # 4 agent tools: JSON schemas, functions, validation
 │   ├── agent.py             # Claude tool loop, system prompt, answer schema, terminal chat
 │   ├── api.py               # FastAPI: GET / · GET /hubs · GET /health · POST /chat
+│   ├── alerts.py            # bonus: score-change alert + webhook
 │   └── static/index.html    # chat page (plain HTML/CSS/JS, no build step)
 ├── data/
 │   ├── hubs.json            # the 15 hubs: city, region, coordinates, NOAA station
-│   └── weather.db           # SQLite: daily_weather (54,795 rows) + fema_risk (15 rows)
+│   ├── weather.db           # SQLite: daily_weather (54,795 rows) + fema_risk (15 rows)
+│   └── score_snapshot.json  # last saved scores, compared by the alert job
 ├── evals/
 │   ├── cases.json           # 14 eval cases
 │   ├── check_cases.py       # validates expected answers against the data
@@ -176,7 +200,7 @@ weather-risk-agent/
 │   ├── BACKLOG.md           # ideas deliberately left out
 │   ├── ASSIGNMENT.pdf       # the original brief
 │   └── research/            # background research on hazards and data sources
-├── .github/workflows/       # CI: unit tests + eval-case checks on every push
+├── .github/workflows/       # CI tests on every push; weekly score-change alert
 ├── CLAUDE.md                # working notes for the AI coding agent (plan and status)
 ├── Dockerfile · render.yaml · .env.example
 └── requirements.txt
@@ -190,7 +214,7 @@ weather-risk-agent/
 - **The score measures exposure, not protection:** it can't see backup power or flood barriers.
 - **Based on 2016–2025 history.** The climate is changing.
 
-Full list: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md). Next ideas (score-change alerts, live NWS alerts, what-if weights): [docs/BACKLOG.md](docs/BACKLOG.md).
+Full list: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md). Next ideas (live NWS alerts, what-if weights): [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## 🙏 Data sources
 

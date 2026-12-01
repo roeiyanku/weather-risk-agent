@@ -78,6 +78,8 @@ The LLM decides which tool to call and explains results; it never calculates or 
 
 - **Step 7, docs (2026-12-01):** `README.md` (badges, screenshot `docs/screenshot-home.png`, features, quick start, mermaid architecture, example questions, evals, structure, limits, sources) and `DESIGN.md` (goal and scope, architecture + sequence diagrams, components table, structured output both ways, agent config, repo structure, SQLite choice with schema and alternatives, scoring design, tests and evals, deployment, security, limits, next steps). Facts checked against the data. Still to do: export the session transcript into the repo (the README footer says it is included).
 
+- **Bonus, score-change alert (2026-12-01):** `app/alerts.py` compares current scores (total, rank, main driver) with `data/score_snapshot.json`; on change it posts JSON (`text` + `changes`) to `ALERT_WEBHOOK_URL` and saves the new snapshot; first run saves a baseline; `--dry-run`. `.github/workflows/score-alert.yml`: Mondays 06:00 UTC + manual; refreshes data with `app.fetch_data`, runs the check, writes the run summary, commits `data/` when changed (redeploys Render). `tests/test_alerts.py` (10 tests, 170 total). Tested end to end with a local webhook receiver and a simulated change.
+
 ### Known data caveats (details in ASSUMPTIONS.md)
 - LA, Miami and Phoenix stations leave snowfall blank; treat as 0.
 - Blank FEMA values mean no modeled risk; treat as 0.
@@ -100,6 +102,7 @@ Layout (2026-12-01): code in `app/` (a package: run `python -m app.agent`, `pyth
 | `app/scoring.py` | Deterministic disruption-day scoring (also holds the data paths) |
 | `app/tools.py` | The four agent tools: JSON schemas, functions, validation |
 | `app/agent.py` | Claude agent loop, system prompt, structured answer schema, terminal chat |
+| `app/alerts.py`, `data/score_snapshot.json` | Bonus score-change alert and its saved scores |
 | `app/api.py`, `app/static/index.html` | FastAPI (`/`, `/hubs`, `/health`, `/chat`) and the chat page |
 | `data/hubs.json` | The hub list (single source of truth) |
 | `data/weather.db` | Local SQLite data store |

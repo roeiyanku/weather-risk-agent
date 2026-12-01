@@ -117,15 +117,17 @@ weather-risk-agent/
 │   ├── tools.py             # agent tools: schemas + functions + validation
 │   ├── agent.py             # LLM orchestration + terminal chat
 │   ├── api.py               # HTTP API
+│   ├── alerts.py            # bonus: score-change alert
 │   └── static/index.html    # UI
 ├── data/
 │   ├── hubs.json            # single source of truth for hubs (id, city, region, lat/lon, NOAA station)
-│   └── weather.db           # the data store (committed: 4 MB, so the app runs with no download)
+│   ├── weather.db           # the data store (committed: 4 MB, so the app runs with no download)
+│   └── score_snapshot.json  # last saved scores, for the alert
 ├── evals/                   # cases.json, check_cases.py, run_evals.py, results/
-├── tests/                   # 160 pytest tests (no API calls; Claude is faked)
+├── tests/                   # 170 pytest tests (no API calls; Claude is faked)
 ├── docs/                    # DESIGN.md, ASSUMPTIONS.md (also embedded in the agent's prompt),
 │                            # BACKLOG.md, the assignment brief, screenshots, research
-├── .github/workflows/       # CI: pytest + eval-case checks on every push
+├── .github/workflows/       # CI: pytest + eval-case checks on every push; weekly score-alert job
 ├── README.md · CLAUDE.md
 └── Dockerfile · render.yaml · requirements.txt · .env.example
 ```
@@ -167,8 +169,8 @@ scoring is tested without the LLM, and the agent loop is tested with a fake Clau
 | Vector store | Nothing to search semantically: the data is numeric and the questions map to exact calculations |
 
 **Trade-off:** the data is a snapshot (2016–2025 and FEMA NRI December 2025). Refreshing it means
-re-running `python -m app.fetch_data`, which is safe to re-run. A scheduled refresh plus a score-change alert is
-the natural next step (see §7).
+re-running `python -m app.fetch_data`, which is safe to re-run. The weekly score-alert job does exactly that
+(see §7).
 
 ## 5. Scoring design
 
@@ -191,7 +193,7 @@ were arbitrary and it hid hurricanes.
 
 ## 6. Quality: tests and evals
 
-- **160 unit tests** (`pytest`, no API calls): the data (row counts, known facts such as 26 snow days in
+- **170 unit tests** (`pytest`, no API calls): the data (row counts, known facts such as 26 snow days in
   Denver in 2025), scoring (deterministic, totals add up, climate sanity checks), tools (the 4 assignment
   answers, 11 bad inputs, strict-schema compatibility), the agent loop (fake Claude client), the API, and
   the eval graders.
@@ -204,7 +206,28 @@ were arbitrary and it hid hurricanes.
   problems: method numbers come from the prompt, and one phrase list was too narrow. Both were fixed.
   I reviewed the judge's verdicts by hand and agreed with all of them.
 
-## 7. Deployment, security and limits
+## 7. Score-change alerts (bonus)
+
+```mermaid
+flowchart LR
+    CRON["GitHub Actions<br/>weekly / on demand"] --> F["fetch_data<br/>refresh NOAA + FEMA"]
+    F --> A["alerts.py<br/>re-score, compare"]
+    SNAP[("data/score_snapshot.json")] --> A
+    A -- "change" --> W["Webhook<br/>(e.g. Slack)"]
+    A -- "change" --> SUM["Run summary"]
+    A -- "change: commit data + scores" --> R["Render redeploys"]
+```
+
+- **Trigger:** a scheduled GitHub Actions workflow (`score-alert.yml`, Mondays, or run on demand). No
+  server-side scheduler is needed, and each run's log and summary are kept by GitHub.
+- **Change rule:** a hub alerts when its total (to 0.1 days), rank or main driver differs from the saved
+  snapshot. The snapshot is the state, so a change alerts once and then becomes the new baseline.
+- **Delivery:** `POST` JSON to `ALERT_WEBHOOK_URL` (a repo secret): `text` for Slack, `changes` for any
+  other system. With no secret set, the alert still shows on the run's summary page.
+- **Why scores change:** the 2016–2025 window is fixed, so changes come from NOAA corrections or a new
+  FEMA release. In production the window would roll forward each year, and that change would alert too.
+
+## 8. Deployment, security and limits
 
 - **Deployment:** a Docker image on Render (`render.yaml` Blueprint) at
   https://weather-risk-agent-t3fs.onrender.com/. A push to `main` redeploys automatically.
@@ -215,6 +238,5 @@ were arbitrary and it hid hurricanes.
   plan sleeps when idle. The data is a snapshot. The days-lost values are estimates that should be
   calibrated against the company's own closure records.
 
-**Next steps:** a scheduled re-score with a webhook alert when a hub's score changes (the brief's bonus);
-live NWS alerts for current conditions; what-if weights; prompt caching to cut the cost per question;
+**Next steps:** live NWS alerts for current conditions; what-if weights; prompt caching to cut the cost per question;
 and Redis sessions for multiple instances.
