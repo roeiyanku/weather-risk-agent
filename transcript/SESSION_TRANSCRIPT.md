@@ -4954,3 +4954,114 @@ All the numbers are in. Next, the overview PDF, checking it still fits on one pa
 
 - 🔧 `Bash`: Regenerate the one-page overview PDF and count its pages
 - 🔧 `Read`: C:\Users\Elad\Desktop\weather-risk-agent\docs\OVERVIEW.pdf
+- 🔧 `session:export_transcript`
+- 🔧 `Bash`: Convert the fresh export to the readable transcript and scan it
+- 🔧 `Bash`: Redact all email addresses and rebuild the readable transcript
+- 🔧 `Bash`: Final tests and link check, then commit and push the docs and transcript
+
+**🤖 Claude:**
+
+Pushed (commit `fe284fa`). Last automated checks: CI on this commit, and the public pages a reviewer will open:
+
+- 🔧 `Bash`: Check CI and that the public repo pages and live site respond
+
+**🤖 Claude:**
+
+Everything is pushed and verified: CI passed on `fe284fa`, and the repo pages and live site all respond. Here are the two things you'll handle when sending, for your review:
+
+- 🔧 `SendUserFile`
+
+**🤖 Claude:**
+
+Everything is finished, pushed and live (final commit `fe284fa`, CI passed). Here's the final check against the brief and the HR email:
+
+| Required | Where | Status |
+|---|---|---|
+| The 4 example questions | Live demo + evals | ✅ All passing, plus reworded versions |
+| Public weather/hazard APIs | NOAA, FEMA, NWS (live alerts) | ✅ |
+| Rank/compare with a defined KPI | Estimated disruption days per year | ✅ Top 3 holds up when the assumptions change |
+| Clear reasoning + follow-ups | Agent answers, conversation memory | ✅ Two follow-up eval cases |
+| Deterministic scoring | `app/scoring.py` | ✅ |
+| Chat interface (+ voice bonus) | The web page | ✅ Voice in and out |
+| API used by the chat | FastAPI `/chat` | ✅ |
+| JSON-schema structured output | Strict tool schemas + forced answer schema | ✅ Visible in each answer card |
+| Eval set + a way to run it | `evals/run_evals.py` | ✅ **20/20 cases, 60/60 trials** on the shipped version |
+| Assumptions, uncertainty, scope | `docs/ASSUMPTIONS.md`, `docs/METHODOLOGY.md` | ✅ Including the cold-threshold blind spot |
+| Bonus: score-change alert | Weekly GitHub Actions job + webhook | ✅ |
+| Code + run instructions, deployed | GitHub README; Render URL | ✅ Ranking now loads in ~0.3 s |
+| Short design doc (3 topics) | `docs/DESIGN.md` | ✅ |
+| **Full AI session (mandatory)** | `transcript/` + `docs/AI_WORKFLOW.md` | ✅ Readable, with contact details removed |
+| HR: one-page description | `docs/OVERVIEW.pdf` | ✅ Attach this |
+| HR: GitHub link | https://github.com/roeiyanku/weather-risk-agent | ✅ Public |
+
+**What you do to send:**
+1. Copy the email from [SUBMISSION_EMAIL.md](SUBMISSION_EMAIL.md) and attach [docs/OVERVIEW.pdf](docs/OVERVIEW.pdf).
+2. **Optional:** also attach the raw session export, `session-export-1796109476832.zip` (16 MB) in your Downloads folder. It's the literal full session, but it contains screenshots of your own browser tabs and bookmarks, so only attach it if you're comfortable with that. The readable version in the repo already meets the requirement.
+3. Set a monthly spending limit in the Anthropic Console.
+4. Before the interview, read [INTERVIEW_PREP.md](INTERVIEW_PREP.md), which stays local: a 6-minute demo script, likely questions with short answers, and the key numbers.
+
+**One step before you send:** the transcript in the repo stops at the point where I exported it. Once you confirm, I'll re-export it so it includes this final review, then push. That takes about a minute.
+
+
+---
+
+## 👤 Me · 2026-12-01 07:19
+
+
+
+*[1 screenshot(s) attached]*
+
+
+**🤖 Claude:**
+
+That error means the page asked for an answer and got back an **HTML error page instead of JSON**. Our own API always replies with JSON, even for errors, so the HTML most likely came from Render's proxy: a 502/504 while the server was restarting or a request ran too long. One plausible cause: I pushed a commit about 10 minutes ago, which redeploys the server. I'll reproduce your exact question against the live site and look at the raw response:
+
+- 🔧 `Bash`: Send the same Los Angeles question to the live site twice and inspect the raw response
+- 🔧 `Bash`: Read the page's current request code
+- 🔧 `Write`: C:\Users\Elad\AppData\Local\Temp\claude\e8e157458aaac9bd\5bbb43d2-0943-4d8d-ac0e-b7e4c08b856d\scratchpad\ui_retry.py
+- 🔧 `Bash`: Apply the retry and friendly-error handling to the page
+- 🔧 `browser:browser_batch`
+- 🔧 `Write`: C:\Users\Elad\AppData\Local\Temp\claude\e8e157458aaac9bd\5bbb43d2-0943-4d8d-ac0e-b7e4c08b856d\scratchpad\deploy_probe.py
+- 🔧 `Bash`: Commit and push the page fix, then probe the live site through the redeploy
+- 🔧 `Bash`: Find the chip, read-aloud code and doc mentions
+- 🔧 `Bash`: Show the exact lines to remove
+- 🔧 `Bash`: Remove the header chip and read-aloud button, update docs
+
+**🤖 Claude:**
+
+One leftover: the `.chip` style rule is now unused, so I'll remove it, and the `.dot` rule if nothing else uses it. Then I'll check the page:
+
+- 🔧 `Bash`: Find leftover chip and dot styles
+- 🔧 `Bash`: Remove the unused chip and dot styles and run tests
+- 🔧 `browser:browser_batch`
+- 🔧 `Bash`: Retake the start-screen screenshot
+- 🔧 `chrome:tabs_context_mcp`
+- 🔧 `chrome:browser_batch`
+- 🔧 `chrome:browser_batch`
+
+**🤖 Claude:**
+
+The new answer shows the clean header and input bar. Its combined totals (3.69 and 3.52) now come straight from `compare_hubs`. Saving the screenshot, then committing and pushing:
+
+- 🔧 `chrome:tabs_close_mcp`
+- 🔧 `Bash`: Save the screenshot, refresh the overview PDF, commit, push and verify live
+
+**🤖 Claude:**
+
+Both changes are pushed and live (commit `282685d`), and all 217 tests pass.
+
+**The "Unexpected token '<'" error:** the host (Render's proxy) sent back an HTML error page instead of our JSON answer, and the page tried to read it as JSON.
+- **Cause:** I couldn't pin it down. I sent your exact question to the live site twice and both answered normally (in 8–9 seconds), and a 5-minute test during a redeploy had 260 of 260 requests succeed. So it was a one-off on the hosting side.
+- **Fix:** if the host returns an error page, the page now shows "The server is restarting, retrying" and tries twice more (after 5 and 10 seconds). If that still fails, it explains in plain words what happened. I tested all three cases: recovery, repeated failure, and the server being unreachable.
+
+**Header and input bar:** the "NOAA rolling 20 yrs · FEMA NRI · Claude" chip and the read-aloud (🔊) button are gone. The mic for voice input stays. I updated the docs, the overview PDF and both README screenshots to match.
+
+Once you confirm, I'll re-export the transcript so it includes these last changes and push it. Then it's ready to send.
+
+
+---
+
+## 👤 Me · 2026-12-01 07:36
+
+looks good just give me the overview in a pdf
+
