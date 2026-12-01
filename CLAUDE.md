@@ -2,7 +2,7 @@
 
 Read this first in every session. Keep the "Status" section current as work progresses.
 
-## The assignment (full text: `ASSIGNMENT.pdf`)
+## The assignment (full text: `docs/ASSIGNMENT.pdf`)
 Take-home task, due within 24 hours. A US logistics company runs regional distribution hubs. Severe weather shuts hubs down and costs money. Each year they pick a few hubs for resilience upgrades. Build an AI agent that helps analysts decide which hubs are most exposed to weather disruption.
 
 Example questions it must answer:
@@ -93,7 +93,7 @@ The LLM decides which tool to call and explains results; it never calculates or 
 ## Files
 | File | Purpose |
 |---|---|
-| `ASSIGNMENT.pdf` | The original brief |
+| `docs/ASSIGNMENT.pdf` | The original brief |
 | `hubs.json` | The hub list (single source of truth) |
 | `fetch_data.py` | Downloads NOAA and FEMA data into `weather.db` |
 | `weather.db` | Local SQLite data store |
@@ -105,4 +105,4 @@ The LLM decides which tool to call and explains results; it never calculates or 
 | `README.md`, `DESIGN.md` | Run instructions; design doc (architecture, repo structure, storage) |
 | `docs/` | Screenshots for the README |
 | `BACKLOG.md` | Ideas for later |
-| `reports/`, `research_notes/` | Earlier research on hazards, indices and data sources |
+| `docs/research/` | Earlier research on hazards, indices and data sources (report + notes) |

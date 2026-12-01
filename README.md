@@ -7,7 +7,7 @@
 [![Live demo](https://img.shields.io/badge/demo-live-22d3ee?style=flat-square)](https://weather-risk-agent-t3fs.onrender.com/)
 ![Python](https://img.shields.io/badge/python-3.11-3b82f6?style=flat-square)
 ![Claude](https://img.shields.io/badge/LLM-Claude%20Opus%205.5-d97757?style=flat-square)
-![Tests](https://img.shields.io/badge/tests-160%20passing-22c55e?style=flat-square)
+[![Tests](https://github.com/roeiyanku/weather-risk-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/roeiyanku/weather-risk-agent/actions/workflows/tests.yml)
 ![Evals](https://img.shields.io/badge/evals-14%2F14%20cases%20·%2042%2F42%20trials-22c55e?style=flat-square)
 ![Data](https://img.shields.io/badge/data-NOAA%20%2B%20FEMA-64748b?style=flat-square)
 
@@ -62,8 +62,8 @@ git clone https://github.com/roeiyanku/weather-risk-agent.git
 cd weather-risk-agent
 pip install -r requirements.txt
 
-# Add your Anthropic API key (git-ignored)
-echo ANTHROPIC_API_KEY=sk-ant-... > .env
+# Add your Anthropic API key (.env is git-ignored)
+cp .env.example .env      # then set ANTHROPIC_API_KEY
 
 # Web app: open http://localhost:8000
 python -m uvicorn api:app --port 8000
@@ -168,10 +168,13 @@ weather-risk-agent/
 │   ├── run_evals.py     # runs and grades the agent
 │   └── results/         # saved eval runs
 ├── tests/               # pytest: data, scoring, tools, agent, API, eval graders
+├── docs/                # assignment brief, screenshots, background research
+├── .github/workflows/   # CI: unit tests + eval-case checks on every push
 ├── ASSUMPTIONS.md       # every choice, limit and caveat (also given to the agent)
 ├── DESIGN.md            # architecture, repo structure, data storage choice
 ├── BACKLOG.md           # ideas deliberately left out
-├── Dockerfile · render.yaml
+├── CLAUDE.md            # working notes for the AI coding agent (plan and status)
+├── Dockerfile · render.yaml · .env.example
 └── requirements.txt
 ```
 
@@ -191,4 +194,9 @@ Full list: [ASSUMPTIONS.md](ASSUMPTIONS.md). Next ideas (score-change alerts, li
 - **FEMA**, [National Risk Index](https://hazards.fema.gov/nri/) (December 2025, county level, via ArcGIS)
 - **Anthropic**, [Claude API](https://docs.anthropic.com/) (tool use, structured outputs)
 
-<div align="center"><sub>Built as a take-home assignment with Claude Code. The full working session is included in the repo.</sub></div>
+## 🤖 How this was built
+
+Built as a take-home assignment ([brief](docs/ASSIGNMENT.pdf)) together with Claude Code, in small reviewed steps:
+data → scoring → tools → agent → API and UI → evals → docs. [`CLAUDE.md`](CLAUDE.md) is the running plan and
+status the coding agent kept, [`docs/research/`](docs/research/) holds the up-front research on hazards and data
+sources, and the full working session is included in the repo.

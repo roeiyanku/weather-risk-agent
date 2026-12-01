@@ -123,8 +123,9 @@ weather-risk-agent/
 ├── tests/               # 160 pytest tests (no API calls; Claude is faked)
 ├── ASSUMPTIONS.md       # choices and caveats (also embedded in the agent's prompt)
 ├── DESIGN.md · README.md · BACKLOG.md
-├── Dockerfile · render.yaml · requirements.txt
-└── docs/                # screenshots
+├── Dockerfile · render.yaml · requirements.txt · .env.example
+├── .github/workflows/   # CI: pytest + eval-case checks on every push
+└── docs/                # assignment brief, screenshots, background research
 ```
 
 The layers depend in one direction only, with each module using only the one below it:
