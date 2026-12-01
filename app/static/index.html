@@ -233,11 +233,15 @@ function renderText(parent, text) {
   let list = null;
   for (const raw of text.split("\n")) {
     const line = raw.trim();
-    const bullet = line.match(/^[-•*]\s+(.*)/), step = line.match(/^\d+[.)]\s+(.*)/);
+    // Steps are "1." to "99." (not years like "2025."); a list split by a paragraph keeps its numbering.
+    const bullet = line.match(/^[-•*]\s+(.*)/), step = line.match(/^(\d{1,2})[.)]\s+(.*)/);
     if (bullet || step) {
       const kind = bullet ? "ul" : "ol";
-      if (!list || list.tagName.toLowerCase() !== kind) list = el(parent, kind);
-      el(list, "li", "", (bullet || step)[1]);
+      if (!list || list.tagName.toLowerCase() !== kind) {
+        list = el(parent, kind);
+        if (step) list.start = Number(step[1]);
+      }
+      el(list, "li", "", bullet ? bullet[1] : step[2]);
     } else {
       list = null;
       if (line) el(parent, "p", "", line);

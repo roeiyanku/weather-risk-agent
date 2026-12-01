@@ -80,7 +80,7 @@ sequenceDiagram
     G->>C: messages + system prompt + 4 tool schemas
     C-->>G: tool_use explain_hub {hub_id: "dallas"}
     G->>T: run_tool (schema-validated)
-    T-->>G: {total: 6.0, overall_rank: 9, breakdown: [...]}
+    T-->>G: {total: 6.0, overall_rank: 8, breakdown: [...]}
     G->>C: tool_result
     C-->>G: final answer (JSON matching ANSWER_SCHEMA)
     G-->>A: {answer, key_numbers, confidence, caveats, data_sources, tool_calls}

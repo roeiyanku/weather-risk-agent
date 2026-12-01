@@ -135,3 +135,9 @@ def test_definitions_are_plain_json():
 
 def test_hub_enum_matches_hub_list():
     assert set(tools.HUB_IDS) == {h["id"] for h in json.load(open("data/hubs.json"))}
+
+
+def test_no_main_driver_for_zero_exposure():
+    hubs = tools.run_tool("rank_hubs", {"region": "West", "hazard": "heat"})["hubs"]
+    seattle = next(h for h in hubs if h["hub_id"] == "seattle")
+    assert seattle["disruption_days_per_year"] == 0 and seattle["main_driver"] is None

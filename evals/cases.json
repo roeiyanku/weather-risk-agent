@@ -32,8 +32,8 @@
     "turns": ["Why is the Dallas hub's weather disruption risk high?"],
     "expected_tools": [{"name": "explain_hub", "args": {"hub_id": "dallas"}}],
     "facts": [["ice storm", "ice"], ["6.0", "6 days"]],
-    "phrases": [["9th", "9 of 15", "ninth", "#9", "rank 9"]],
-    "judge": "Corrects the premise: Dallas is mid-table overall (9 of 15, 6.0 days vs a 6.2 average). Explains its exposure comes from ice storms and storms (wind, hail, tornado)."
+    "phrases": [["8th", "8 of 15", "eighth", "#8", "rank 8"]],
+    "judge": "Corrects the premise: Dallas is mid-table overall (8 of 15, 6.0 days vs a 6.2 average). Explains its exposure comes from ice storms and storms (wind, hail, tornado)."
   },
   {
     "id": "investment_priority",

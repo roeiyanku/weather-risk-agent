@@ -29,12 +29,12 @@ data** and **fixed, explainable scoring rules**. The AI never invents a number.
 ```text
 > Why is the Dallas hub's weather disruption risk high?
 
-Dallas isn't actually a high-risk hub. It ranks 9th of our 15 hubs, with an expected 6.0
+Dallas isn't actually a high-risk hub. It ranks 8th of our 15 hubs, with an expected 6.0
 disruption days per year, just under the average across all hubs (6.2).
 What does disrupt Dallas is a mix of smaller hazards: ice storms (1.84 days a year, the
 largest single item), high wind (1.30), inland flooding (1.15) and hail (0.89)...
 
-  6.0 days/yr total · rank 9 of 15 · 1.84 days/yr from ice storms (FEMA)
+  6.0 days/yr total · rank 8 of 15 · 1.84 days/yr from ice storms (FEMA)
   Confidence: medium · Tools used: explain_hub
 ```
 
@@ -113,7 +113,7 @@ flowchart LR
 3. **Agent:** Claude reads the question, calls tools, receives exact numbers, and writes a short answer for a business reader. The answer must match a JSON schema.
 4. **UI:** the page calls `/chat` and shows the answer with stat tiles, a confidence chip, the tools used, and sources and caveats.
 
-**Current ranking** (expected disruption days per year, NOAA window 2006–2025): Minneapolis 12.1 · Denver 10.2 · Chicago 8.9 · Kansas City 6.9 · Indianapolis 6.7 · Houston 6.3 · Phoenix 6.2 · Columbus 6.0 · Dallas 6.0 · Charlotte 5.7 · Miami 4.4 (worst single event: a hurricane, ~7 days) · Memphis 4.3 · Atlanta 3.9 · Seattle 2.9 · Los Angeles 2.0
+**Current ranking** (expected disruption days per year, NOAA window 2006–2025): Minneapolis 12.1 · Denver 10.2 · Chicago 8.9 · Kansas City 6.9 · Indianapolis 6.7 · Houston 6.3 · Phoenix 6.2 · Dallas 6.0 · Columbus 6.0 · Charlotte 5.7 · Miami 4.4 (worst single event: a hurricane, ~7 days) · Memphis 4.3 · Atlanta 3.9 · Seattle 2.9 · Los Angeles 2.0
 
 Full method and the days-lost table: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md). Architecture and design choices: [docs/DESIGN.md](docs/DESIGN.md).
 
@@ -124,7 +124,7 @@ Full method and the days-lost table: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
 | Which hubs in the Midwest are most exposed to winter disruption? | `rank_hubs` | Minneapolis, 10.5 winter days a year, well ahead of Chicago (6.0) |
 | Compare Miami and Houston on hurricane and flood exposure. | `compare_hubs` | Miami: more hurricanes (2.13 vs 1.29 days). Houston: more flooding (2.23 vs 1.56) |
 | What percentage of days in Denver last year had snowfall? | `daily_weather_stat` | 7.1% (26 of 365 days in 2025) |
-| Why is the Dallas hub's weather disruption risk high? | `explain_hub` | Corrects the premise: 9th of 15. Explains ice storms, wind, hail |
+| Why is the Dallas hub's weather disruption risk high? | `explain_hub` | Corrects the premise: 8th of 15. Explains ice storms, wind, hail |
 | How many days did Phoenix reach 100°F in 2024? | `daily_weather_stat` | 143 days |
 | How does the score work? | *(none)* | Explains the method from the documented assumptions |
 
@@ -166,7 +166,7 @@ Each eval case is graded by:
 | Check | Type | What it verifies |
 |---|---|---|
 | **facts** | code | The expected numbers and facts are in the answer |
-| **phrases** | code | The key wording is there (e.g. "9th" for Dallas) |
+| **phrases** | code | The key wording is there (e.g. "8th" for Dallas) |
 | **grounded** | code | Every key number appears in a tool result or the documented method: no invented numbers |
 | **judge** | LLM | A second Claude call checks the case's expected behaviour (pass/fail with a reason, JSON schema) |
 | **tools** | code, diagnostic | The expected tool and arguments were used (a correct answer reached another way still passes) |

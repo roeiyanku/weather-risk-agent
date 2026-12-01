@@ -88,46 +88,45 @@ def to_number(value):
 
 def main():
     hubs = json.load(open(HUBS_PATH, encoding="utf-8"))
+
+    # 1. Download everything first. If NOAA or FEMA fails part-way, nothing in the database has changed.
+    weather = {}
+    for hub in hubs:
+        weather[hub["id"]] = fetch_station(hub["station_id"])
+        print(f"{hub['name']:<13} {len(weather[hub['id']])} days")
+    risks = {}
+    for hub in hubs:
+        risks[hub["id"]] = fetch_fema_risk(hub["lat"], hub["lon"])
+        print(f"{hub['name']:<13} FEMA: {risks[hub['id']]['COUNTY']} County, {risks[hub['id']]['STATEABBRV']}")
+
+    # 2. Write it all in one transaction: either the whole refresh lands, or none of it.
     db = sqlite3.connect(DB_PATH)
-    db.execute("""
-        CREATE TABLE IF NOT EXISTS daily_weather (
-            hub_id TEXT, date TEXT,
-            snow_in REAL, precip_in REAL, tmax_f REAL, tmin_f REAL, wind_mph REAL,
-            PRIMARY KEY (hub_id, date)
-        )
-    """)
-
-    # Keep exactly the download range: drop years that have rolled out of it.
-    db.execute("DELETE FROM daily_weather WHERE date < ? OR date > ?", (START_DATE, END_DATE))
-
-    for hub in hubs:
-        rows = fetch_station(hub["station_id"])
-        db.executemany(
-            "INSERT OR REPLACE INTO daily_weather VALUES (?, ?, ?, ?, ?, ?, ?)",
-            [
-                (hub["id"], r["DATE"], to_number(r.get("SNOW")), to_number(r.get("PRCP")),
-                 to_number(r.get("TMAX")), to_number(r.get("TMIN")), to_number(r.get("WSF2")))
-                for r in rows
-            ],
-        )
-        db.commit()
-        print(f"{hub['name']:<13} {len(rows)} days")
-
-    db.execute("DROP TABLE IF EXISTS fema_risk")  # columns may change, so rebuild it each run
-    db.execute(f"""
-        CREATE TABLE fema_risk (
-            hub_id TEXT PRIMARY KEY, {", ".join(FEMA_FIELDS)}
-        )
-    """)
-    for hub in hubs:
-        risk = fetch_fema_risk(hub["lat"], hub["lon"])
-        db.execute(
-            f"INSERT OR REPLACE INTO fema_risk VALUES (?, {', '.join('?' * len(FEMA_FIELDS))})",
-            [hub["id"]] + [risk[f] for f in FEMA_FIELDS],
-        )
-        db.commit()
-        print(f"{hub['name']:<13} FEMA: {risk['COUNTY']} County, {risk['STATEABBRV']}")
-
+    with db:
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS daily_weather (
+                hub_id TEXT, date TEXT,
+                snow_in REAL, precip_in REAL, tmax_f REAL, tmin_f REAL, wind_mph REAL,
+                PRIMARY KEY (hub_id, date)
+            )
+        """)
+        # Keep exactly the download range: drop years that have rolled out of it.
+        db.execute("DELETE FROM daily_weather WHERE date < ? OR date > ?", (START_DATE, END_DATE))
+        for hub in hubs:
+            db.executemany(
+                "INSERT OR REPLACE INTO daily_weather VALUES (?, ?, ?, ?, ?, ?, ?)",
+                [
+                    (hub["id"], r["DATE"], to_number(r.get("SNOW")), to_number(r.get("PRCP")),
+                     to_number(r.get("TMAX")), to_number(r.get("TMIN")), to_number(r.get("WSF2")))
+                    for r in weather[hub["id"]]
+                ],
+            )
+        db.execute("DROP TABLE IF EXISTS fema_risk")  # columns may change, so rebuild it each run
+        db.execute(f"CREATE TABLE fema_risk (hub_id TEXT PRIMARY KEY, {', '.join(FEMA_FIELDS)})")
+        for hub in hubs:
+            db.execute(
+                f"INSERT INTO fema_risk VALUES (?, {', '.join('?' * len(FEMA_FIELDS))})",
+                [hub["id"]] + [risks[hub["id"]][f] for f in FEMA_FIELDS],
+            )
     db.close()
     print(f"Saved to {DB_PATH}")
 

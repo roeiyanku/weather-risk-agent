@@ -90,3 +90,9 @@ def test_rank_only_change_says_score_unchanged():
     message = alerts.format_alert(alerts.find_changes({"charlotte": hub("Charlotte", 5.6, 8)},
                                                       {"charlotte": hub("Charlotte", 5.6, 9)}))
     assert "Charlotte: score unchanged at 5.6 days/yr, rank 8 -> 9" in message
+
+
+def test_removed_hub_is_reported():
+    changes = alerts.find_changes({"memphis": hub("Memphis", 4.3, 12)}, {})
+    assert changes[0]["removed"] is True
+    assert "Memphis: removed from the hub list" in alerts.format_alert(changes)

@@ -4,8 +4,8 @@ For each case in evals/cases.json, a fresh Agent is asked the case's question(s)
 answer is graded with these checks:
   facts      every expected fact (any one of its alternatives) is in the answer
   phrases    the expected wording is in the answer (e.g. "8th" for Dallas)
-  grounded   every number in key_numbers appears in a tool result or in the method
-             description (docs/ASSUMPTIONS.md, which is in the agent's prompt): no invented numbers
+  grounded   every number in key_numbers appears in a tool result or is one of the scoring
+             constants the agent is given (days per event, thresholds, window): no invented numbers
   judge      a second Claude call checks the behaviour described in the case's "judge" text
   tools      the expected tools were called with the expected arguments
              (shown for diagnosis only: a correct answer reached another way still passes)
@@ -35,6 +35,7 @@ sys.path.insert(0, ROOT)
 
 import anthropic  # noqa: E402
 
+from app import scoring, tools  # noqa: E402
 from app.agent import MODEL, Agent  # noqa: E402
 
 PRICE_PER_MTOK = {"input": 4.0, "output": 20.0}  # Claude Opus 5.5, USD per million tokens
@@ -106,8 +107,16 @@ def is_grounded(value, tool_numbers):
     return any(value == n or any(value == round(n, d) for d in range(4)) for n in tool_numbers)
 
 
-# Method numbers the agent may quote without a tool (e.g. 7 days lost per hurricane), from ASSUMPTIONS.md.
-METHOD_NUMBERS = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", open("docs/ASSUMPTIONS.md", encoding="utf-8").read())]
+# Method numbers the agent may quote without a tool: the scoring constants it is given in its prompt
+# (days lost per event, event thresholds, window lengths, hub count, data years). Only these, not every
+# number in ASSUMPTIONS.md, so an invented small number is still caught.
+METHOD_NUMBERS = sorted({
+    *(e["days"] for e in scoring.EVENTS),
+    *(float(x) for e in scoring.EVENTS for x in re.findall(r"\d+(?:\.\d+)?", e["label"])),
+    len(scoring.EVENTS), len(tools.HUBS), scoring.WINDOW_YEARS, scoring.RECENT_YEARS,
+    scoring.WORST_EVENT_MIN_PER_YEAR, tools.FIRST_YEAR, tools.LAST_YEAR, tools.WINDOW_FIRST,
+    tools.LAST_YEAR - tools.FIRST_YEAR + 1,
+})
 
 
 def check_grounding(answer, calls, method_numbers=METHOD_NUMBERS):
@@ -189,7 +198,10 @@ def run_trial(client, case, use_judge):
     passed = not (checks["facts"] or checks["phrases"] or checks["grounded"])
     verdict = None
     if use_judge:
-        verdict = judge(client, case, answer)
+        try:
+            verdict = judge(client, case, answer)
+        except anthropic.AnthropicError as e:  # one failed judge call must not lose the whole run
+            verdict = {"pass": False, "reason": f"Judge call failed: {e.__class__.__name__}"}
         passed = passed and verdict["pass"]
     return {
         "passed": passed,

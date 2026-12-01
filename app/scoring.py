@@ -158,7 +158,8 @@ def score_all(years=WINDOW_YEARS):
     """Scores for every hub, highest risk first."""
     db = sqlite3.connect(DB_PATH)
     scores = [score_hub(hub_id, db, years) for hub_id in load_hubs()]
-    return sorted(scores, key=lambda s: s["total_disruption_days"], reverse=True)
+    # Sort on the unrounded total: two hubs that both show 6.0 must still be ordered by their real values.
+    return sorted(scores, key=lambda s: sum(b["disruption_days"] for b in s["breakdown"]), reverse=True)
 
 
 if __name__ == "__main__":

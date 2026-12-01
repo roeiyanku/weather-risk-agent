@@ -78,3 +78,11 @@ def test_extreme_heat_is_highest_in_phoenix():
 
 def test_los_angeles_is_among_the_lowest_risk():
     assert ALL[-1]["hub_id"] in {"los_angeles", "seattle"}
+
+
+def test_ranking_uses_unrounded_totals():
+    """Dallas (6.00) and Columbus (5.96) both display 6.0; the real values decide the order."""
+    order = [s["hub_id"] for s in scoring.score_all()]
+    assert order.index("dallas") < order.index("columbus")
+    totals = [sum(b["disruption_days"] for b in s["breakdown"]) for s in scoring.score_all()]
+    assert totals == sorted(totals, reverse=True)

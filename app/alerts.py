@@ -41,6 +41,9 @@ def find_changes(old, new):
         elif any(before[k] != now[k] for k in ("total", "rank", "main_driver")):
             changes.append({"hub_id": hub_id, "name": now["name"], "before": before, "after": now,
                             "delta": round(now["total"] - before["total"], 2)})
+    for hub_id, before in old.items():
+        if hub_id not in new:
+            changes.append({"hub_id": hub_id, "name": before["name"], "removed": True, "before": before})
     # Biggest score moves first.
     return sorted(changes, key=lambda c: -abs(c.get("delta", 0)))
 
@@ -49,6 +52,9 @@ def format_alert(changes):
     """A short, readable alert message."""
     lines = [f"Weather risk scores changed for {len(changes)} hub(s):"]
     for c in changes:
+        if c.get("removed"):
+            lines.append(f"- {c['name']}: removed from the hub list (was {c['before']['total']} days/yr)")
+            continue
         a = c["after"]
         if c.get("new_hub"):
             lines.append(f"- {c['name']}: new hub, {a['total']} days/yr, rank {a['rank']}")

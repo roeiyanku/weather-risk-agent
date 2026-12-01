@@ -65,3 +65,9 @@ def test_grounding_ignores_booleans():
 def test_grounding_accepts_method_numbers():
     a = make_answer("x", [("Days lost per hurricane", 7, "days")])
     assert check_grounding(a, [], method_numbers=[7.0]) == []
+
+
+def test_grounding_whitelist_is_only_method_constants():
+    import run_evals
+    assert 7.0 in run_evals.METHOD_NUMBERS and 20 in run_evals.METHOD_NUMBERS
+    assert 12 not in run_evals.METHOD_NUMBERS and 3 not in run_evals.METHOD_NUMBERS

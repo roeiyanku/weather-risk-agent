@@ -62,9 +62,11 @@ def hazard_days(score, hazard):
 
 
 def main_driver(score, hazard):
-    """The event contributing most days, looking only at the hazard's events (or all events)."""
+    """The event contributing most days, looking only at the hazard's events (or all events).
+    None when the hub has no exposure to that hazard at all."""
     events = [b for b in score["breakdown"] if hazard is None or b["event"] in HAZARDS[hazard]]
-    return max(events, key=lambda b: b["disruption_days"])["event"]
+    top = max(events, key=lambda b: b["disruption_days"])
+    return top["event"] if top["disruption_days"] > 0 else None
 
 
 def rank_hubs(region=None, hazard=None):
@@ -72,7 +74,10 @@ def rank_hubs(region=None, hazard=None):
     scores = scoring.score_all()
     if region:
         scores = [s for s in scores if s["region"] == region]
-    ranked = sorted(scores, key=lambda s: hazard_days(s, hazard), reverse=True)
+    # Sort on unrounded sums, so hubs that display the same rounded value keep their true order.
+    ranked = sorted(scores, key=lambda s: sum(b["disruption_days"] for b in s["breakdown"]
+                                              if hazard is None or b["event"] in HAZARDS[hazard]),
+                    reverse=True)
     return {
         "ranked_by": f"{hazard} disruption days per year" if hazard else "total disruption days per year",
         "region": region or "all",

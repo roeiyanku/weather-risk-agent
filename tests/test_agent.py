@@ -109,3 +109,32 @@ def test_answer_schema_is_valid_and_accepts_a_good_answer():
 def test_system_prompt_includes_hubs_and_assumptions():
     assert "Minneapolis (Midwest)" in agent.SYSTEM_PROMPT
     assert "disruption days" in agent.SYSTEM_PROMPT.lower()
+
+
+def test_failed_turn_is_rolled_back():
+    """An API error must not leave the failed question (or a dangling tool call) in the history."""
+    class Boom(Exception):
+        pass
+
+    def fail(**kwargs):
+        raise Boom()
+
+    ok = FakeClient([NS(stop_reason="end_turn", content=[text(FINAL)])])
+    a = agent.Agent(ok)
+    a.ask("First question")
+    history = list(a.messages)
+    a.client = NS(beta=NS(messages=NS(create=fail)))
+    try:
+        a.ask("This one fails")
+    except Boom:
+        pass
+    assert a.messages == history
+
+
+def test_unknown_stop_reason_and_missing_text_fail_cleanly():
+    for response in [NS(stop_reason="model_context_window_exceeded", content=[]),
+                     NS(stop_reason="end_turn", content=[])]:
+        a = agent.Agent(FakeClient([response]))
+        result = a.ask("Long chat")
+        assert result["confidence"] == "low" and "couldn't answer" in result["answer"]
+        assert "failed" not in result and a.messages == []  # rolled back

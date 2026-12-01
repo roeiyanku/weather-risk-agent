@@ -90,7 +90,23 @@ class Agent:
         self.messages = []  # full history, including tool calls and results
 
     def ask(self, question):
-        """Answer one user question. Returns the answer dict plus the tool calls that were made."""
+        """Answer one user question. Returns the answer dict plus the tool calls that were made.
+
+        If the question fails (an API error, a refusal, a cut-off answer), the conversation history is
+        rolled back to before it, so a failed turn never leaves a broken or unanswered question behind.
+        """
+        start = len(self.messages)
+        try:
+            answer = self._run(question)
+        except BaseException:
+            del self.messages[start:]
+            raise
+        if answer.get("failed"):
+            del self.messages[start:]
+            del answer["failed"]
+        return answer
+
+    def _run(self, question):
         self.messages.append({"role": "user", "content": question})
         tool_calls = []
 
@@ -136,8 +152,14 @@ class Agent:
             if response.stop_reason == "max_tokens":
                 return self._failure("The answer was cut off (too long).", tool_calls)
 
+            if response.stop_reason != "end_turn":  # e.g. the conversation outgrew the context window
+                return self._failure(f"The model stopped early ({response.stop_reason}). "
+                                     "Try a new chat.", tool_calls)
+
             # end_turn: the final answer is a JSON text block.
-            text = next(b.text for b in response.content if b.type == "text")
+            text = next((b.text for b in response.content if b.type == "text"), None)
+            if text is None:
+                return self._failure("The model returned no answer text.", tool_calls)
             answer = json.loads(text)
             answer["tool_calls"] = tool_calls
             return answer
@@ -148,7 +170,7 @@ class Agent:
     def _failure(reason, tool_calls):
         return {"answer": f"Sorry, I couldn't answer that. {reason}", "hubs_mentioned": [],
                 "key_numbers": [], "data_sources": [], "confidence": "low", "caveats": [reason],
-                "tool_calls": tool_calls}
+                "tool_calls": tool_calls, "failed": True}
 
 
 def print_answer(a):
