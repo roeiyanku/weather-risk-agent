@@ -9,6 +9,9 @@ answer is graded with these checks:
   judge      a second Claude call checks the behaviour described in the case's "judge" text
   tools      the expected tools were called with the expected arguments
              (shown for diagnosis only: a correct answer reached another way still passes)
+  prose      numbers written in the answer TEXT that appear in no tool result, method constant or the
+             question (diagnostic only: listed for a human to review, because derived phrasings such as
+             "about 3 in 10 years" are legitimate but cannot be matched mechanically)
 
 A trial passes when facts, phrases, grounded and judge all pass. The agent is not
 deterministic, so each case can be run several times (--trials) and reported as a pass rate.
@@ -36,9 +39,10 @@ sys.path.insert(0, ROOT)
 import anthropic  # noqa: E402
 
 from app import scoring, tools  # noqa: E402
-from app.agent import MODEL, Agent  # noqa: E402
+from app.agent import MODEL, SYSTEM_PROMPT, Agent  # noqa: E402
 
-PRICE_PER_MTOK = {"input": 4.0, "output": 20.0}  # Claude Opus 5.5, USD per million tokens
+# Claude Opus 5.5, USD per million tokens. Cache writes (5-minute) cost 1.25x input; cache reads $0.20.
+PRICE_PER_MTOK = {"input": 4.0, "output": 20.0, "cache_write": 5.0, "cache_read": 0.20}
 
 JUDGE_SCHEMA = {
     "type": "object",
@@ -126,6 +130,21 @@ def check_grounding(answer, calls, method_numbers=METHOD_NUMBERS):
             if not is_grounded(n["value"], tool_numbers)]
 
 
+def text_numbers(text):
+    """Numbers written in a piece of text, e.g. '6.0', '1,226', the 8 in '8th', both years in '2006-2025'."""
+    return [float(x.replace(",", "")) for x in re.findall(r"(?<![\w.])\d[\d,]*(?:\.\d+)?", text)]
+
+
+def check_prose_grounding(answer, calls, question="", method_numbers=METHOD_NUMBERS):
+    """Diagnostic: numbers in the answer text that appear in no tool result, method constant or question.
+    List markers ("1. ") and the small counts 0-3 ("two hubs", "top 3") are ignored."""
+    pool = [n for c in calls for n in numbers_in(c["result"])]
+    pool += [n for c in calls for n in text_numbers(json.dumps(c["result"]))]  # numbers inside strings
+    pool += list(method_numbers) + text_numbers(question)
+    text = re.sub(r"(?m)^\s*\d{1,2}[.)]\s", "", answer["answer"])
+    return sorted({f"{v:g}" for v in text_numbers(text) if v > 3 and not is_grounded(v, pool)}, key=float)
+
+
 # ---------- running ----------
 
 class CountingClient:
@@ -135,6 +154,8 @@ class CountingClient:
         self._client = client
         self.input_tokens = 0
         self.output_tokens = 0
+        self.cache_write_tokens = 0
+        self.cache_read_tokens = 0
         self._lock = threading.Lock()
         self.beta = self  # the agent calls client.beta.messages.create
         self.messages = self
@@ -145,16 +166,20 @@ class CountingClient:
         with self._lock:
             self.input_tokens += response.usage.input_tokens
             self.output_tokens += response.usage.output_tokens
+            self.cache_write_tokens += getattr(response.usage, "cache_creation_input_tokens", 0) or 0
+            self.cache_read_tokens += getattr(response.usage, "cache_read_input_tokens", 0) or 0
         return response
 
     def cost(self):
         return (self.input_tokens * PRICE_PER_MTOK["input"]
-                + self.output_tokens * PRICE_PER_MTOK["output"]) / 1_000_000
+                + self.output_tokens * PRICE_PER_MTOK["output"]
+                + self.cache_write_tokens * PRICE_PER_MTOK["cache_write"]
+                + self.cache_read_tokens * PRICE_PER_MTOK["cache_read"]) / 1_000_000
 
 
 def judge(client, case, answer):
     """Ask Claude whether the answer shows the behaviour described in the case."""
-    shown = {k: answer[k] for k in ("answer", "key_numbers", "confidence", "caveats")}
+    shown = {k: answer[k] for k in ("answer", "key_numbers", "data_sources", "confidence", "caveats")}
     prompt = f"""You are grading an AI weather-risk analyst for a logistics company.
 
 The user asked (in order):
@@ -189,11 +214,15 @@ def run_trial(client, case, use_judge):
     except anthropic.AnthropicError as e:
         return {"error": f"{e.__class__.__name__}: {e}", "passed": False}
 
+    # Questions about the method itself may quote figures from the method notes in the prompt
+    # (e.g. the sensitivity results); everything else must come from tools or the scoring constants.
+    method_numbers = METHOD_NUMBERS + (text_numbers(SYSTEM_PROMPT) if case.get("allow_prompt_numbers") else [])
     checks = {
         "facts": check_groups(case["facts"], answer),
         "phrases": check_groups(case["phrases"], answer),
-        "grounded": check_grounding(answer, calls),
+        "grounded": check_grounding(answer, calls, method_numbers),
         "tools": check_tools(case["expected_tools"], calls),
+        "prose": check_prose_grounding(answer, calls, " ".join(case["turns"]), method_numbers),
     }
     passed = not (checks["facts"] or checks["phrases"] or checks["grounded"])
     verdict = None
@@ -243,7 +272,7 @@ def main():
     for (case, _), outcome in zip(jobs, outcomes):
         results[case["id"]].append(outcome)
 
-    columns = ["facts", "phrases", "grounded"] + ([] if args.no_judge else ["judge"]) + ["tools"]
+    columns = ["facts", "phrases", "grounded"] + ([] if args.no_judge else ["judge"]) + ["tools", "prose"]
     print(f"{'case':<22}" + "".join(f"{c:<10}" for c in columns) + "passed")
     fully_passed = 0
     for case in cases:
@@ -256,17 +285,20 @@ def main():
         print(f"{case['id']:<22}" + "".join(f"{mark(trials, c):<10}" for c in columns)
               + f"{good}/{len(trials)}")
         for t in trials:  # explain each failure in one line
-            problems = [f"{k}: {v}" for k, v in t["checks"].items() if v and k != "tools"]
+            problems = [f"{k}: {v}" for k, v in t["checks"].items() if v and k not in ("tools", "prose")]
             if t["judge"] and not t["judge"]["pass"]:
                 problems.append(f"judge: {t['judge']['reason']}")
             if problems:
                 print(f"{'':<24}- " + " | ".join(problems))
+            if t["checks"]["prose"]:
+                print(f"{'':<24}  (review: numbers in the text not found in tool output: {t['checks']['prose']})")
 
     total_trials = sum(len(v) for v in results.values())
     passed_trials = sum(t["passed"] for v in results.values() for t in v)
     print(f"\n{fully_passed}/{len(cases)} cases passed every trial "
-          f"({passed_trials}/{total_trials} trials passed). 'tools' is diagnostic only.")
-    print(f"Tokens: {client.input_tokens:,} in, {client.output_tokens:,} out. "
+          f"({passed_trials}/{total_trials} trials passed). 'tools' and 'prose' are diagnostic only.")
+    print(f"Tokens: {client.input_tokens:,} in, {client.cache_read_tokens:,} read from cache, "
+          f"{client.cache_write_tokens:,} written to cache, {client.output_tokens:,} out. "
           f"Estimated cost: ${client.cost():.2f}")
 
     os.makedirs("evals/results", exist_ok=True)

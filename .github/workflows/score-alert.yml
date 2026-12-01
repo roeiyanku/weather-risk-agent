@@ -1,8 +1,9 @@
 # Bonus: a scheduled alert when a hub's risk score changes.
-# Every Monday (or on demand from the Actions tab): refresh the NOAA + FEMA data, re-score every hub,
-# and compare with data/score_snapshot.json. On a change it posts to the ALERT_WEBHOOK_URL secret
-# (e.g. a Slack incoming webhook, optional), writes the alert to the run summary, and commits the new
-# data and scores, which redeploys the live site with them.
+# Every Monday (or on demand from the Actions tab): refresh the NOAA + FEMA data, test it, re-score every
+# hub and compare with data/score_snapshot.json. A significant change (>= 0.5 days/yr, a new main driver,
+# or a change in the top 3) posts to the ALERT_WEBHOOK_URL secret (e.g. a Slack incoming webhook,
+# optional) and is written to the run summary. Any score change commits the new data and scores, which
+# redeploys the live site with them.
 name: score-alert
 
 on:
@@ -36,16 +37,17 @@ jobs:
         if: github.event_name == 'schedule' || inputs.refresh
         run: python -m app.fetch_data
 
+      # Test the refreshed data BEFORE any alert goes out: if the new data fails the tests, the job stops
+      # here, nothing is sent and nothing is published. (A commit pushed with GITHUB_TOKEN would not
+      # trigger the tests workflow, so this is also the only test run the refreshed data gets.)
+      - name: Test the refreshed data
+        run: python -m pytest tests -q
+
       - name: Check for score changes
         id: check
         env:
           ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
         run: python -m app.alerts
-
-      # A commit pushed with GITHUB_TOKEN does not trigger the tests workflow, so test the new data here.
-      - name: Test the refreshed data
-        if: steps.check.outputs.status != 'unchanged'
-        run: python -m pytest tests -q
 
       - name: Save new data and scores
         if: steps.check.outputs.status != 'unchanged'
@@ -53,6 +55,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/
+          git diff --staged --quiet && exit 0  # nothing new to publish
           git commit -m "Update hub scores (score-alert: ${{ steps.check.outputs.status }})"
           git pull --rebase origin main
           git push

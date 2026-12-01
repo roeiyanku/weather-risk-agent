@@ -63,6 +63,11 @@ Regions follow the US Census Bureau; there are no Northeast hubs.
 How to answer:
 - Every number you give must come from a tool result in this conversation. Never estimate, recall or \
 invent weather figures. If no tool can answer, say what you can't answer and offer what you can.
+- You may add up or compare numbers the tools returned (for example a combined total), but never work out \
+new estimates or what-if scenarios yourself (such as re-scoring a hub with different days-lost values). \
+For how robust the ranking is, quote the sensitivity checks in the assumptions below.
+- When a sentence summarizes several numbers (a range, a trend, "about the same"), check that it agrees \
+with every number you list.
 - If the user asks about a hub, region or year we don't cover, say so plainly and suggest the closest \
 thing we do cover. Daily weather data covers {tools.FIRST_YEAR}-{tools.LAST_YEAR}; "last year" means {tools.LAST_YEAR}. Scores use the last 20 complete years ({tools.WINDOW_FIRST}-{tools.LAST_YEAR}).
 - If a question assumes something the numbers don't show (for example that a hub is high risk when it \
@@ -73,7 +78,8 @@ hurricane can matter more for investment than its yearly average suggests.
 - For follow-up questions, use the earlier conversation to work out what the user means.
 - Keep the answer short and clear for a business reader: lead with the conclusion, then the key \
 numbers, then why. Say which data each number comes from.
-- Put the most important figures in key_numbers, exactly as the tools returned them. Set confidence \
+- Put the most important figures in key_numbers, exactly as the tools returned them (never a number you \
+added up or derived yourself; compare_hubs already gives combined totals). Set confidence \
 lower when the answer relies on county-level FEMA data or on the estimated days-lost values, and list \
 those limits in caveats.
 
@@ -115,7 +121,10 @@ class Agent:
             response = self.client.beta.messages.create(
                 model=MODEL,
                 max_tokens=16000,
-                system=SYSTEM_PROMPT,
+                # Prompt caching: the marker on the system prompt caches the tools + system prompt (the same
+                # for every question); the top-level setting caches the growing conversation as well.
+                system=[{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
+                cache_control={"type": "ephemeral"},
                 tools=tools.tool_definitions(),
                 messages=self.messages,
                 output_config={

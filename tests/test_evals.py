@@ -71,3 +71,29 @@ def test_grounding_whitelist_is_only_method_constants():
     import run_evals
     assert 7.0 in run_evals.METHOD_NUMBERS and 20 in run_evals.METHOD_NUMBERS
     assert 12 not in run_evals.METHOD_NUMBERS and 3 not in run_evals.METHOD_NUMBERS
+
+
+def test_case_file_is_well_formed():
+    """facts and phrases must be lists of alternatives; a bare string would be checked letter by letter."""
+    import json
+    cases = json.load(open("evals/cases.json", encoding="utf-8"))
+    assert len({c["id"] for c in cases}) == len(cases)
+    for c in cases:
+        assert c["turns"] and c["judge"], c["id"]
+        for group in c["facts"] + c["phrases"]:
+            assert isinstance(group, list) and group and all(isinstance(a, str) for a in group), c["id"]
+        for call in c["expected_tools"]:
+            assert set(call) <= {"name", "args", "alternatives"}, c["id"]
+
+
+def test_prose_grounding_lists_numbers_not_in_tool_output():
+    from run_evals import check_prose_grounding
+    calls = [{"result": {"total_disruption_days": 6.0, "overall_rank": 8, "noaa_window": "2006-2025"}}]
+    answer = {"answer": "1. Dallas ranks 8th, with 6.0 days a year over 2006-2025.\n2. Hail adds 12.5 days."}
+    assert check_prose_grounding(answer, calls, method_numbers=[]) == ["12.5"]  # the invented number
+
+
+def test_prose_grounding_accepts_numbers_from_the_question():
+    from run_evals import check_prose_grounding
+    answer = {"answer": "I can't give a figure for 1990."}
+    assert check_prose_grounding(answer, [], "Snow in Chicago in 1990?", method_numbers=[]) == []

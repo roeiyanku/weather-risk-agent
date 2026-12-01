@@ -96,3 +96,27 @@ def test_removed_hub_is_reported():
     changes = alerts.find_changes({"memphis": hub("Memphis", 4.3, 12)}, {})
     assert changes[0]["removed"] is True
     assert "Memphis: removed from the hub list" in alerts.format_alert(changes)
+
+
+def test_small_change_is_saved_without_an_alert(tmp_path, fake_scores, sent):
+    path = tmp_path / "snapshot.json"
+    alerts.check(path)
+    fake_scores["dallas"] = hub("Dallas", 6.0, 9)  # +0.1 days, rank 8 -> 9, same driver, not in the top 3
+    status, changes, message = alerts.check(path, webhook_url="https://hook")
+    assert status == "minor" and sent == [] and "below the alert threshold" in message
+    assert json.loads(path.read_text())["scores"]["dallas"]["total"] == 6.0  # still published
+
+
+@pytest.mark.parametrize("before, after", [
+    (hub("Chicago", 8.1, 4), hub("Chicago", 8.3, 3)),                      # enters the top 3
+    (hub("Chicago", 8.1, 3), hub("Chicago", 8.0, 4)),                      # leaves the top 3
+    (hub("Chicago", 8.1, 5), hub("Chicago", 8.2, 5, "Snow (1-6 in)")),     # new main driver
+    (hub("Chicago", 8.1, 5), hub("Chicago", 7.6, 5)),                      # -0.5 days
+])
+def test_decision_relevant_changes_are_significant(before, after):
+    assert alerts.find_changes({"chicago": before}, {"chicago": after})[0]["significant"] is True
+
+
+def test_rank_shuffle_outside_top_3_is_not_significant():
+    change = alerts.find_changes({"dallas": hub("Dallas", 6.0, 9)}, {"dallas": hub("Dallas", 6.0, 8)})[0]
+    assert change["significant"] is False

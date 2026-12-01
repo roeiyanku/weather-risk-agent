@@ -16,7 +16,7 @@ import json
 import sqlite3
 import urllib.parse
 import urllib.request
-from datetime import date
+from datetime import date, datetime, timezone
 
 from app.scoring import DB_PATH, HUBS_PATH  # data/weather.db, data/hubs.json
 
@@ -120,6 +120,10 @@ def main():
                     for r in weather[hub["id"]]
                 ],
             )
+        # When the data was downloaded, shown in the page's sidebar so users can see how fresh it is.
+        db.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
+        db.execute("INSERT OR REPLACE INTO meta VALUES ('refreshed_at', ?)",
+                   (datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),))
         db.execute("DROP TABLE IF EXISTS fema_risk")  # columns may change, so rebuild it each run
         db.execute(f"CREATE TABLE fema_risk (hub_id TEXT PRIMARY KEY, {', '.join(FEMA_FIELDS)})")
         for hub in hubs:

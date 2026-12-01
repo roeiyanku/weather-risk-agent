@@ -1,9 +1,11 @@
 """Bonus: alert when a hub's risk score changes.
 
 Re-scores every hub and compares the result with the last saved scores (data/score_snapshot.json).
-If a hub's total, rank or main driver changed, it prints an alert and, when ALERT_WEBHOOK_URL is set,
-posts it as JSON to that webhook (Slack-compatible "text" field, plus the structured changes).
-Then it saves the new scores. The first run only saves a baseline.
+Only changes that matter for the investment decision raise an alert (see is_significant): a move of at
+least MIN_CHANGE_DAYS, a new main driver, or a hub entering or leaving the top 3. The alert is printed
+and, when ALERT_WEBHOOK_URL is set, posted as JSON to that webhook (Slack-compatible "text" field, plus
+the structured changes). Smaller changes are saved and published without an alert, to avoid alert
+fatigue. The first run only saves a baseline.
 
 Scores change when the data changes: a NOAA correction, a new FEMA National Risk Index release,
 or a new year added to the data window. The scheduled GitHub Actions job
@@ -21,6 +23,8 @@ from datetime import datetime, timezone
 from app import scoring
 
 SNAPSHOT_PATH = scoring.ROOT / "data" / "score_snapshot.json"
+MIN_CHANGE_DAYS = 0.5  # a score move smaller than this (days per year) does not raise an alert
+TOP_N = 3              # the investment shortlist: entering or leaving it always raises an alert
 
 
 def current_scores():
@@ -44,8 +48,20 @@ def find_changes(old, new):
     for hub_id, before in old.items():
         if hub_id not in new:
             changes.append({"hub_id": hub_id, "name": before["name"], "removed": True, "before": before})
+    for c in changes:
+        c["significant"] = is_significant(c)
     # Biggest score moves first.
     return sorted(changes, key=lambda c: -abs(c.get("delta", 0)))
+
+
+def is_significant(change):
+    """Does this change matter for the investment decision (and so deserve an alert)?"""
+    if change.get("new_hub") or change.get("removed"):
+        return True
+    before, after = change["before"], change["after"]
+    return (abs(change["delta"]) >= MIN_CHANGE_DAYS
+            or before["main_driver"] != after["main_driver"]
+            or (before["rank"] <= TOP_N) != (after["rank"] <= TOP_N))
 
 
 def format_alert(changes):
@@ -69,7 +85,7 @@ def format_alert(changes):
         if b["main_driver"] != a["main_driver"]:
             line += f", main driver {b['main_driver']} -> {a['main_driver']}"
         lines.append(line)
-    lines.append("Scores are expected disruption days per year (NOAA + FEMA, deterministic scoring).")
+    lines.append("Scores are estimated disruption days per year (NOAA + FEMA, deterministic scoring).")
     return "\n".join(lines)
 
 
@@ -91,7 +107,10 @@ def save_snapshot(scores, path=SNAPSHOT_PATH):
 
 
 def check(snapshot_path=SNAPSHOT_PATH, webhook_url=None, dry_run=False):
-    """Run one check. Returns (status, changes, message); status is 'baseline', 'unchanged' or 'changed'."""
+    """Run one check. Returns (status, changes, message).
+
+    status: 'baseline' (first run), 'unchanged', 'minor' (scores moved, but below the alert threshold:
+    saved without an alert) or 'changed' (alert sent and scores saved)."""
     new = current_scores()
     snapshot = load_snapshot(snapshot_path)
     if snapshot is None:
@@ -103,12 +122,19 @@ def check(snapshot_path=SNAPSHOT_PATH, webhook_url=None, dry_run=False):
     if not changes:
         return "unchanged", [], f"No score changes since the scores saved at {snapshot['saved_at']} ({len(new)} hubs checked)."
 
-    message = format_alert(changes)
+    significant = [c for c in changes if c["significant"]]
+    if not significant:
+        if not dry_run:
+            save_snapshot(new, snapshot_path)
+        return "minor", changes, (f"{len(changes)} hub(s) changed slightly, below the alert threshold "
+                                  f"(< {MIN_CHANGE_DAYS} days/yr, same main driver, same top {TOP_N}). No alert sent.")
+
+    message = format_alert(significant)
     if not dry_run:
         if webhook_url:
-            post_webhook(webhook_url, message, changes)
+            post_webhook(webhook_url, message, significant)
         save_snapshot(new, snapshot_path)
-    return "changed", changes, message
+    return "changed", significant, message
 
 
 def main():

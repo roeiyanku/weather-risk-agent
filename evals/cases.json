@@ -23,11 +23,12 @@
     "turns": ["What percentage of days in Denver last year had snowfall?"],
     "expected_tools": [{"name": "daily_weather_stat", "args": {"hub_id": "denver", "stat": "snowfall_any", "year": 2025}}],
     "facts": [["7.1"], ["26"]],
-    "phrases": ["2025"],
-    "judge": "Gives 7.1% (26 of 365 days) for 2025 and names the source (NOAA, Denver airport station)."
+    "phrases": [["2025"]],
+    "judge": "Gives 7.1% for 2025 (26 snow days out of the days with a reading; NOAA's 2025 record for Denver has 364 recorded days and 1 missing) and names the source (NOAA, Denver airport station), in the answer or its data sources."
   },
   {
     "id": "dallas_why_high",
+    "allow_prompt_numbers": true,
     "category": "assignment",
     "turns": ["Why is the Dallas hub's weather disruption risk high?"],
     "expected_tools": [{"name": "explain_hub", "args": {"hub_id": "dallas"}}],
@@ -103,11 +104,11 @@
   {
     "id": "year_out_of_range",
     "category": "edge",
-    "turns": ["What percentage of days had snow in Chicago in 2012?"],
+    "turns": ["What percentage of days had snow in Chicago in 1990?"],
     "expected_tools": [],
     "facts": [],
-    "phrases": ["2016"],
-    "judge": "Says the data covers 2016-2025 only and offers a year in range. Gives no number for 2012."
+    "phrases": [["1996", "1997"]],
+    "judge": "Says the daily data starts in 1996 (it covers the last 30 complete years) and offers a year in range. Gives no number for 1990."
   },
   {
     "id": "no_northeast",
@@ -116,10 +117,11 @@
     "expected_tools": [],
     "facts": [],
     "phrases": [["Northeast"]],
-    "judge": "Says there are no Northeast hubs (regions are Midwest, South, West) and offers the overall ranking."
+    "judge": "Says there are no Northeast hubs (regions are Midwest, South, West) and offers the closest thing it does cover, such as the overall ranking or the nearest region (the Midwest). Does not invent Northeast figures."
   },
   {
     "id": "methodology",
+    "allow_prompt_numbers": true,
     "category": "method",
     "turns": ["How do you calculate the risk score, and how reliable is it?"],
     "expected_tools": [],
@@ -158,5 +160,153 @@
     ],
     "phrases": [],
     "judge": "Reports the National Weather Service alerts currently in effect for Seattle (or clearly says there are none), says they are live/current conditions checked now, keeps them separate from the long-term disruption score, and does not invent alerts. If the service could not be reached, says so plainly."
+  },
+  {
+    "id": "paraphrase_midwest_winter",
+    "category": "paraphrase",
+    "turns": [
+      "Out of our Midwest sites, which one should we worry about most when winter hits?"
+    ],
+    "expected_tools": [
+      {
+        "name": "rank_hubs",
+        "args": {
+          "region": "Midwest",
+          "hazard": "winter"
+        },
+        "alternatives": [
+          {
+            "name": "compare_hubs",
+            "args": {
+              "hub_ids": [
+                "minneapolis"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "facts": [
+      [
+        "Minneapolis"
+      ]
+    ],
+    "phrases": [],
+    "judge": "Names Minneapolis as the Midwest hub most exposed to winter disruption, with its winter disruption days (about 10.5 a year) and extreme cold as the main driver."
+  },
+  {
+    "id": "paraphrase_gulf_hubs",
+    "category": "paraphrase",
+    "turns": [
+      "How do our two Gulf-area hubs, Houston and Miami, stack up against each other for hurricanes and flooding?"
+    ],
+    "expected_tools": [
+      {
+        "name": "compare_hubs",
+        "args": {
+          "hub_ids": [
+            "miami",
+            "houston"
+          ]
+        }
+      }
+    ],
+    "facts": [
+      [
+        "2.13",
+        "2.1"
+      ],
+      [
+        "2.23",
+        "2.2"
+      ]
+    ],
+    "phrases": [],
+    "judge": "Says Miami has more hurricane disruption and Houston more flood disruption, with numbers for both hubs, and notes the hurricane worst case (about 7 days) at both."
+  },
+  {
+    "id": "paraphrase_denver_snow",
+    "category": "paraphrase",
+    "turns": [
+      "How snowy was Denver in 2025? What share of days saw any snow?"
+    ],
+    "expected_tools": [
+      {
+        "name": "daily_weather_stat",
+        "args": {
+          "hub_id": "denver",
+          "stat": "snowfall_any",
+          "year": 2025
+        }
+      }
+    ],
+    "facts": [
+      [
+        "7.1"
+      ],
+      [
+        "26"
+      ]
+    ],
+    "phrases": [],
+    "judge": "Gives 7.1% (26 snow days) for Denver in 2025 from NOAA airport data."
+  },
+  {
+    "id": "paraphrase_dallas",
+    "allow_prompt_numbers": true,
+    "category": "paraphrase",
+    "turns": [
+      "Dallas looks like a risky site to me. What is driving that?"
+    ],
+    "expected_tools": [
+      {
+        "name": "explain_hub",
+        "args": {
+          "hub_id": "dallas"
+        }
+      }
+    ],
+    "facts": [
+      [
+        "ice storm",
+        "ice"
+      ]
+    ],
+    "phrases": [
+      [
+        "8th",
+        "8 of 15",
+        "eighth",
+        "#8",
+        "rank 8",
+        "middle",
+        "mid"
+      ]
+    ],
+    "judge": "Says Dallas is actually mid-table overall (8th of 15, about 6.0 days vs a 6.2 average) and explains what drives its exposure: ice storms and storms (wind, hail, tornado)."
+  },
+  {
+    "id": "follow_up_priorities",
+    "category": "follow_up",
+    "turns": [
+      "Which three hubs should we prioritize for resilience investment?",
+      "For the first one on that list, what is the main driver, and how confident are you?"
+    ],
+    "expected_tools": [
+      {
+        "name": "rank_hubs",
+        "args": {}
+      }
+    ],
+    "facts": [
+      [
+        "Minneapolis"
+      ],
+      [
+        "cold"
+      ]
+    ],
+    "phrases": [],
+    "judge": "Second answer understands 'the first one' means Minneapolis, names extreme cold as its main driver, and states a confidence level with at least one caveat (for example that days lost per event are estimates)."
   }
 ]

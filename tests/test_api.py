@@ -24,6 +24,7 @@ def client(monkeypatch):
     monkeypatch.setattr(api, "get_client", lambda: None)
     monkeypatch.delenv("ACCESS_CODE", raising=False)
     api.sessions.clear()
+    api._recent_questions.clear()
     return TestClient(api.app)
 
 
@@ -75,3 +76,26 @@ def test_hubs_ranking(client):
     assert hubs[0]["name"] == "Minneapolis" and hubs[0]["main_driver"].startswith("Extreme cold")
     totals = [h["total_disruption_days"] for h in hubs]
     assert totals == sorted(totals, reverse=True)
+
+
+def test_rate_limit_per_address(client, monkeypatch):
+    monkeypatch.setattr(api, "RATE_LIMIT", 2)
+    body = {"session_id": "s1", "message": "hi"}
+    assert client.post("/chat", json=body).status_code == 200
+    assert client.post("/chat", json=body).status_code == 200
+    r = client.post("/chat", json=body)
+    assert r.status_code == 429 and "Too many questions" in r.json()["detail"]
+    # A different client address (behind Render's proxy) has its own allowance.
+    assert client.post("/chat", json=body, headers={"X-Forwarded-For": "203.0.113.7"}).status_code == 200
+
+
+def test_each_session_gets_its_own_lock(client):
+    client.post("/chat", json={"session_id": "s1", "message": "hi"})
+    client.post("/chat", json={"session_id": "s2", "message": "hi"})
+    assert api.sessions["s1"].lock is not api.sessions["s2"].lock
+
+
+def test_about_reports_data_version(client):
+    info = client.get("/about").json()
+    assert info["noaa_scoring_window"].endswith(info["noaa_years_stored"][-4:])
+    assert info["fema_nri_version"] and info["data_refreshed_at"]

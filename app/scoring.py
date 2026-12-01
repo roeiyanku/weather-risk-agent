@@ -1,6 +1,6 @@
 """Step 2: turn the stored data into a weather disruption score for each hub.
 
-Score = expected disruption days per year.
+Score = estimated disruption days per year (an expected value: events per year x days lost per event).
 For each event type:  disruption days = (events per year) x (days lost per event)
 A hub's total is the sum over all event types.
 
@@ -9,6 +9,7 @@ The rules and their reasons are listed in docs/ASSUMPTIONS.md.
 
 Run:  python scoring.py
 """
+import copy
 import json
 import sqlite3
 from pathlib import Path
@@ -69,19 +70,21 @@ def load_hubs():
 
 def data_window(db, years=WINDOW_YEARS):
     """(first year, last year) of the scoring window: the last `years` complete years in the data."""
-    last = int(db.execute("SELECT MAX(substr(date, 1, 4)) FROM daily_weather").fetchone()[0])
+    last = int(db.execute("SELECT MAX(date) FROM daily_weather").fetchone()[0][:4])
     return last - years + 1, last
 
 
 def noaa_rates(db, hub_id, first, last):
-    """{NOAA event key: events per year} between two years, counted over days with a reading."""
+    """{NOAA event key: events per year} between two years, counted over days with a reading.
+
+    One query per hub; the date range uses the (hub_id, date) primary-key index."""
+    columns = ", ".join(f"SUM(CASE WHEN {condition} THEN 1 ELSE 0 END), COUNT({column})"
+                        for column, condition in NOAA_RULES.values())
+    row = db.execute(f"SELECT {columns} FROM daily_weather WHERE hub_id = ? AND date BETWEEN ? AND ?",
+                     (hub_id, f"{first}-01-01", f"{last}-12-31")).fetchone()
     rates = {}
-    for key, (column, condition) in NOAA_RULES.items():
-        hits, days_with_data = db.execute(
-            f"SELECT SUM(CASE WHEN {condition} THEN 1 ELSE 0 END), COUNT({column}) "
-            "FROM daily_weather WHERE hub_id = ? AND substr(date, 1, 4) BETWEEN ? AND ?",
-            (hub_id, str(first), str(last)),
-        ).fetchone()
+    for i, key in enumerate(NOAA_RULES):
+        hits, days_with_data = row[2 * i], row[2 * i + 1]
         rates[key] = (hits or 0) * 365.25 / days_with_data if days_with_data else 0.0
     return rates
 
@@ -103,10 +106,10 @@ def recent_change(db, hub_id):
     }
 
 
-def events_per_year(db, hub_id, years=WINDOW_YEARS):
+def events_per_year(db, hub_id, years=WINDOW_YEARS, window=None):
     """Return {event key: average events per year} for one hub."""
     # NOAA: matching days per year over the rolling window.
-    counts = noaa_rates(db, hub_id, *data_window(db, years))
+    counts = noaa_rates(db, hub_id, *(window or data_window(db, years)))
 
     # FEMA: read the frequency straight from the county row. Blank means no modeled risk -> 0.
     columns = ", ".join(FEMA_COLUMNS.values())
@@ -117,12 +120,12 @@ def events_per_year(db, hub_id, years=WINDOW_YEARS):
     return counts
 
 
-def score_hub(hub_id, db=None, years=WINDOW_YEARS):
+def score_hub(hub_id, db=None, years=WINDOW_YEARS, window=None):
     """Full score for one hub, with every step of the working shown."""
     db = db or sqlite3.connect(DB_PATH)
     hub = load_hubs()[hub_id]
-    counts = events_per_year(db, hub_id, years)
-    first, last = data_window(db, years)
+    first, last = window or data_window(db, years)
+    counts = events_per_year(db, hub_id, years, (first, last))
 
     breakdown = []
     for event in EVENTS:
@@ -154,12 +157,42 @@ def score_hub(hub_id, db=None, years=WINDOW_YEARS):
     }
 
 
+def data_info(db=None):
+    """Which data the scores use, and when it was last downloaded (shown in the page's sidebar)."""
+    db = db or sqlite3.connect(DB_PATH)
+    first_year, last_year = db.execute(
+        "SELECT MIN(substr(date, 1, 4)), MAX(substr(date, 1, 4)) FROM daily_weather").fetchone()
+    window_first, window_last = data_window(db)
+    fema_version = db.execute("SELECT NRI_VER FROM fema_risk LIMIT 1").fetchone()[0]
+    has_meta = db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'").fetchone()
+    refreshed = db.execute("SELECT value FROM meta WHERE key = 'refreshed_at'").fetchone() if has_meta else None
+    return {
+        "noaa_years_stored": f"{first_year}-{last_year}",
+        "noaa_scoring_window": f"{window_first}-{window_last}",
+        "fema_nri_version": fema_version,
+        "data_refreshed_at": refreshed[0] if refreshed else None,
+    }
+
+
+_ranking_cache = {}
+
+
 def score_all(years=WINDOW_YEARS):
-    """Scores for every hub, highest risk first."""
-    db = sqlite3.connect(DB_PATH)
-    scores = [score_hub(hub_id, db, years) for hub_id in load_hubs()]
-    # Sort on the unrounded total: two hubs that both show 6.0 must still be ordered by their real values.
-    return sorted(scores, key=lambda s: sum(b["disruption_days"] for b in s["breakdown"]), reverse=True)
+    """Scores for every hub, highest risk first.
+
+    The ranking only changes when the data or the days-lost values change, so it is cached under a key
+    made of both (the database file's modification time and every days-lost value). Callers get a copy."""
+    key = (years, DB_PATH.stat().st_mtime_ns, tuple(e["days"] for e in EVENTS))
+    if key not in _ranking_cache:
+        db = sqlite3.connect(DB_PATH)
+        window = data_window(db, years)
+        scores = [score_hub(hub_id, db, years, window) for hub_id in load_hubs()]
+        if len(_ranking_cache) > 16:  # e.g. after many sensitivity variants
+            _ranking_cache.clear()
+        # Sort on the unrounded total: two hubs that both show 6.0 must still be ordered by their real values.
+        _ranking_cache[key] = sorted(scores, key=lambda s: sum(b["disruption_days"] for b in s["breakdown"]),
+                                     reverse=True)
+    return copy.deepcopy(_ranking_cache[key])
 
 
 if __name__ == "__main__":

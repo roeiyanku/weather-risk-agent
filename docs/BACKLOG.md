@@ -1,12 +1,24 @@
 # Backlog: ideas for later
 
-Build the simplest working version first. Add these only if time allows.
-They came from looking at other weather and climate agents.
+The rule while building: simplest working version first; extra ideas go here.
 
-1. **Pydantic models for tool inputs and outputs.** Generates the JSON schema automatically and validates the LLM's tool calls. (From the PydanticAI weather agent example.)
-2. **Separate hazard from vulnerability.** Our score is about how bad the weather is at a location, not how well a building is protected. (From an airport climate-risk tool, Grassi 2025.)
-3. **Clarifying questions.** When a question is ambiguous ("Midwest", "last year"), the agent says how it read it or asks. (From WildfireGPT.)
-4. **Number-grounding check.** The eval script checks that every number in the answer appears in the tool output. (From a 2026 grounded climate-risk preprint.)
-5. **Fallback data source.** If one weather API fails, try another. (From a hybrid NOAA/Open-Meteo MCP server.)
+## Done along the way
+- **Number-grounding check** in the evals (key numbers must match tool output; numbers in the answer text are flagged for review).
+- **Live current conditions:** the `get_active_alerts` tool (National Weather Service).
+- **Score-change alerts** (the brief's bonus), with a threshold so only decision-relevant changes alert.
+- **Robustness checks** for the window length and the days-lost estimates (`evals/sensitivity.py`).
+- **Prompt caching** for the tools and system prompt.
 
-Not planned: multiple agents, packaging tools as an MCP server.
+## Next, in order of value
+1. **Calibrate days lost per event** with the company's own closure and delay records (the formula stays the same).
+2. **Cold thresholds relative to each hub's climate:** southern hubs aren't winterized (Winter Storm Uri, 2021).
+3. **Separate hazard from vulnerability:** add site data (backup power, flood barriers) next to the location's exposure.
+4. **Climate projections** for long-lived investments (e.g. downscaled CMIP scenarios), next to the historical score.
+5. **A what-if tool:** re-rank with the analyst's own days-lost values, computed in code, not by the model.
+6. **More hubs and regions** (the Northeast): one line each in `data/hubs.json` plus a data refresh.
+7. **Evaluation:** an independent judge model, human-labelled answers, held-out paraphrases, and injected tool failures.
+8. **Operations:** versioned data snapshots in object storage instead of git; sessions in Redis for more than one instance; streaming answers with tool progress.
+9. **Clarifying questions** when a request is ambiguous; uncertainty ranges (e.g. year-to-year spread) on each score.
+
+## Considered and not planned
+Multiple agents, packaging the tools as an MCP server, an agent framework: more machinery than value at this size.

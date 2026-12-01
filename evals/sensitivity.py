@@ -1,6 +1,6 @@
-"""Sensitivity check: does the hub ranking depend on the NOAA window length?
+"""Sensitivity checks: does the hub ranking depend on choices we made?
 
-Scores every hub with a 10-, 20- (the one we use) and 30-year window and reports:
+1. The NOAA window length. Scores every hub with a 10-, 20- (the one we use) and 30-year window and reports:
   - each window's ranking, and how much each hub's rank moves vs 20 years
   - the Spearman rank correlation with the 20-year ranking (1.0 = identical order)
   - whether the top 3 investment priorities stay the same, since that is the business decision
@@ -11,7 +11,10 @@ shrink the data used rather than looking like calm weather. Caveat: snowfall bef
 blank at Denver, Seattle and Atlanta, so for their snow events the 30-year window effectively uses
 about 20 years. Temperature and wind are complete for all 30 years.
 
-Run:  python evals/window_sensitivity.py
+2. The days-lost estimates (our biggest assumption). Halves and doubles each of the 11 "days lost per
+event" values, one at a time, and reports whether the top 3 stays the same.
+
+Run:  python evals/sensitivity.py
 """
 import os
 import sys
@@ -57,6 +60,29 @@ def main():
 
     print("\nNote: snowfall before 2006 is mostly blank at Denver, Seattle and Atlanta, so their 30-year "
           "snow rates effectively use about 20 years. Temperature and wind cover all 30 years.")
+
+    days_lost_check(base)
+
+
+def days_lost_check(base):
+    """Halve and double each event's days-lost estimate, one at a time: does the top 3 survive?"""
+    names = scoring.load_hubs()
+    print("\nDays-lost assumptions: each estimate halved and doubled, one at a time\n")
+    kept, total = 0, 0
+    for event in scoring.EVENTS:
+        original = event["days"]
+        for factor in (0.5, 2.0):
+            event["days"] = original * factor
+            order = [s["hub_id"] for s in scoring.score_all()]
+            event["days"] = original
+            total += 1
+            same = set(order[:3]) == set(base[:3])
+            kept += same
+            if not same:
+                print(f"  {event['label']}: {original:g} -> {original * factor:g} days per event changes the "
+                      f"top 3 to {', '.join(names[h]['name'] for h in order[:3])} "
+                      f"(Spearman {spearman(order, base):.2f})")
+    print(f"Top 3 unchanged in {kept} of {total} cases.")
 
 
 if __name__ == "__main__":

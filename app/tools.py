@@ -105,6 +105,7 @@ def compare_hubs(hub_ids, hazards=None):
             "hub_id": hub_id,
             "name": s["name"],
             "disruption_days_by_hazard": {h: hazard_days(s, h) for h in hazards},
+            "total_for_these_hazards": round(sum(hazard_days(s, h) for h in hazards), 2),
             "events": [b for b in s["breakdown"] if b["event"] in events],
             "worst_single_event": s["worst_single_event"],
             "worst_single_event_days": s["worst_single_event_days"],
@@ -240,7 +241,7 @@ HAZARD = {"type": "string", "enum": list(HAZARDS),
                          "flood = inland + coastal flood."}
 
 # Shared caveats every tool description repeats, so Claude always has them in view.
-SCORE_NOTE = ("Scores are expected disruption days per year: events per year x estimated days lost per event, "
+SCORE_NOTE = ("Scores are estimated disruption days per year: events per year x estimated days lost per event, "
               "summed over 11 event types. Snow, cold, heat and wind are counted from NOAA airport-station data "
               f"(the last 20 complete years, {WINDOW_FIRST}-{LAST_YEAR}, each year weighted equally); ice storm, tornado, hail, flood and hurricane frequencies come from FEMA's National "
               "Risk Index for the hub's county. The days-lost values are estimates, not company records.")

@@ -91,6 +91,12 @@
                 animation:pulse 1s infinite alternate; }
   .thinking i:nth-child(2) { animation-delay:.2s; } .thinking i:nth-child(3) { animation-delay:.4s; }
   @keyframes pulse { from { opacity:.15; } to { opacity:1; } }
+  .loading { display:flex; align-items:center; gap:10px; padding:18px 8px; font-size:12.5px; color:var(--muted); }
+  .spinner { width:16px; height:16px; flex-shrink:0; border-radius:50%; border:2px solid var(--line);
+             border-top-color:var(--cyan); animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .retry { margin-left:auto; padding:3px 10px; border:1px solid var(--line); border-radius:6px; background:transparent;
+           color:var(--text); font:inherit; font-size:12px; cursor:pointer; }
 
   .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); gap:8px; margin-top:14px; }
   .tile { padding:10px 12px; border-radius:10px; background:var(--card); border:1px solid var(--line); }
@@ -119,6 +125,13 @@
           background:transparent; color:var(--muted); }
   .icon:hover { color:var(--text); background:var(--card2); }
   #send { background:var(--grad); color:#fff; }
+  #speak[aria-pressed="true"] { color:var(--cyan); background:var(--card2); }
+  .json { margin-top:8px; font-size:12px; color:var(--faint); }
+  .json summary { width:max-content; cursor:pointer; }
+  .json pre { margin:8px 0 0; padding:10px 12px; max-height:320px; overflow:auto; white-space:pre-wrap;
+              background:var(--card); border:1px solid var(--line); border-radius:8px;
+              font:11.5px/1.5 "JetBrains Mono", monospace; color:var(--muted); }
+  #datainfo { margin-top:4px; }
   button:disabled { opacity:.45; cursor:default; }
   .note { margin-top:8px; text-align:center; font-size:11.5px; color:var(--faint); }
 
@@ -146,13 +159,13 @@
     <div class="side-head">
       <div class="eyebrow">Live ranking</div>
       <h2>Hub disruption risk</h2>
-      <p>Expected disruption days per year</p>
+      <p>Estimated disruption days per year</p>
       <div class="tabs" id="tabs">
         <button class="on">All</button><button>Midwest</button><button>South</button><button>West</button>
       </div>
     </div>
-    <div id="hubs"></div>
-    <div class="side-foot">Computed by fixed scoring rules, not by the AI. Click a hub to ask why.</div>
+    <div id="hubs"><div class="loading"><span class="spinner"></span>Loading the ranking…</div></div>
+    <div class="side-foot">Computed by fixed scoring rules, not by the AI. Click a hub to ask why.<div id="datainfo"></div></div>
   </aside>
 
   <div class="chat">
@@ -175,6 +188,9 @@
     <div class="composer col" style="width:100%">
       <form id="form">
         <input id="input" placeholder="Ask about a hub, a region or a hazard…" autocomplete="off" maxlength="2000">
+        <button type="button" class="icon" id="speak" title="Read answers aloud" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        </button>
         <button type="button" class="icon" id="mic" title="Speak your question">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
         </button>
@@ -276,6 +292,14 @@ function showAnswer(a) {
       a.caveats.forEach(c => el(ul, "li", "", c));
     }
   }
+  // The raw structured answer, exactly as the API returned it (the JSON schema between the LLM and our code).
+  const raw = el(right, "details", "json");
+  el(raw, "summary", "", "{ } Structured output (JSON)");
+  el(raw, "pre", "", JSON.stringify(a, null, 2));
+  if (speakOn && window.speechSynthesis) {  // voice replies (bonus)
+    speechSynthesis.cancel();
+    speechSynthesis.speak(new SpeechSynthesisUtterance(a.answer));
+  }
   scrollDown();
 }
 
@@ -348,7 +372,41 @@ document.querySelectorAll("#tabs button").forEach(t => t.onclick = () => {
   region = t.textContent;
   drawHubs();
 });
-fetch("/hubs").then(r => r.json()).then(data => { hubs = data; drawHubs(); });
+// The ranking (spinner while it loads; a retry button if the server is still waking up).
+function loadHubs() {
+  const box = document.getElementById("hubs");
+  box.replaceChildren();
+  const wait = el(box, "div", "loading");
+  el(wait, "span", "spinner");
+  el(wait, "span", "", "Loading the ranking…");
+  fetch("/hubs")
+    .then(r => { if (!r.ok) throw new Error(r.statusText); return r.json(); })
+    .then(data => { hubs = data; drawHubs(); })
+    .catch(() => {
+      box.replaceChildren();
+      const failed = el(box, "div", "loading", "Couldn't load the ranking.");
+      el(failed, "button", "retry", "Retry").onclick = loadHubs;
+    });
+}
+loadHubs();
+
+// Data version for the sidebar footer: which years the scores use and when the data was refreshed.
+fetch("/about").then(r => r.json()).then(d => {
+  const when = d.data_refreshed_at ? new Date(d.data_refreshed_at).toLocaleDateString(undefined,
+    {day: "numeric", month: "short", year: "numeric"}) : "unknown";
+  document.getElementById("datainfo").textContent =
+    `Data: NOAA ${d.noaa_scoring_window} (rolling 20 yrs) · FEMA NRI ${d.fema_nri_version} · refreshed ${when}`;
+});
+
+// Voice replies (bonus): read each answer aloud with the browser's speech synthesis.
+let speakOn = false;
+const speak = document.getElementById("speak");
+if (!window.speechSynthesis) { speak.style.display = "none"; }
+else speak.onclick = () => {
+  speakOn = !speakOn;
+  speak.setAttribute("aria-pressed", String(speakOn));
+  if (!speakOn) speechSynthesis.cancel();
+};
 
 // Voice input (bonus): the browser's built-in speech recognition, where available (e.g. Chrome, Edge).
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
