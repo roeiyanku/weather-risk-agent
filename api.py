@@ -3,6 +3,7 @@
 Endpoints:
   GET  /        the chat page (static/index.html)
   GET  /health  quick check that the server is up
+  GET  /hubs    every hub's score, highest first (straight from scoring.py, no AI): the page's sidebar
   POST /chat    {"session_id": "...", "message": "..."}  ->  the agent's structured answer
 
 Each browser tab sends its own session_id, so each tab keeps its own conversation (in memory).
@@ -19,6 +20,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+import scoring
 from agent import Agent
 
 MAX_SESSIONS = 200  # oldest conversations are dropped beyond this
@@ -60,6 +62,14 @@ def health():
     return {"ok": True}
 
 
+@app.get("/hubs")
+def hubs():
+    labels = {e["key"]: e["label"] for e in scoring.EVENTS}
+    return [{"hub_id": h["hub_id"], "name": h["name"], "region": h["region"],
+             "total_disruption_days": h["total_disruption_days"],
+             "main_driver": labels[h["main_driver"]]} for h in scoring.score_all()]
+
+
 @app.post("/chat")
 def chat(request: ChatRequest, x_access_code: str = Header(default="")):
     required = os.environ.get("ACCESS_CODE")
@@ -68,7 +78,9 @@ def chat(request: ChatRequest, x_access_code: str = Header(default="")):
     try:
         answer = get_agent(request.session_id).ask(request.message)
     except anthropic.AnthropicError as e:
-        reason = getattr(e, "message", "") or e.__class__.__name__  # e.g. "credit balance is too low"
+        body = getattr(e, "body", None)  # the API's own error, e.g. "Your credit balance is too low..."
+        reason = (body.get("error", {}).get("message") if isinstance(body, dict) else None) \
+            or getattr(e, "message", "") or e.__class__.__name__
         raise HTTPException(status_code=502, detail=f"The AI service failed: {reason}")
     except TypeError as e:  # the SDK raises this when no Claude credentials are set
         if "authentication" not in str(e):

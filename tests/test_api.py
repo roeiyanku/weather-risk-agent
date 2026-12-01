@@ -67,3 +67,11 @@ def test_old_sessions_are_dropped(client, monkeypatch):
     for i in range(5):
         client.post("/chat", json={"session_id": f"s{i}", "message": "hi"})
     assert list(api.sessions) == ["s2", "s3", "s4"]
+
+
+def test_hubs_ranking(client):
+    hubs = client.get("/hubs").json()
+    assert len(hubs) == 15
+    assert hubs[0]["name"] == "Minneapolis" and hubs[0]["main_driver"].startswith("Extreme cold")
+    totals = [h["total_disruption_days"] for h in hubs]
+    assert totals == sorted(totals, reverse=True)
