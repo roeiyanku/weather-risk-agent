@@ -1,5 +1,7 @@
 # Weather Risk Intelligence Agent: overview
 
+**By Roei Yanku**
+
 **Live demo:** https://weather-risk-agent-t3fs.onrender.com/ · **Code:** https://github.com/roeiyanku/weather-risk-agent
 
 ## The task
