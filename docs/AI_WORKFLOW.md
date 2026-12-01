@@ -51,6 +51,8 @@ extra ideas go to a backlog.** `CLAUDE.md` holds the plan and status the agent k
 | Warm cities returned an error for snow questions; old years were never pruned (CI would break in January) | AI code review of the change |
 | Dallas ranked 9th instead of 8th (a tie broken by file order), plus 4 other bugs | AI review of the whole codebase |
 | A stale eval case, the alert sent before the data was tested, two eval phrase checks that compared letter by letter | Codex's design review, and fixing it |
+| The agent summarized "24 to 26 days" while listing 23, and once computed its own what-if numbers | Live eval runs and reading every failure; fixed with two general prompt rules (60/60 afterwards) |
+| The hub ranking took ~6 s on the live site (one query repeated 30 times) | I noticed it in the live demo; fixed with one indexed query per hub plus a cache (now ~0.1 s) |
 
 ## How results were verified
 

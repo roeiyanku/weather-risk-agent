@@ -88,6 +88,8 @@ The LLM decides which tool to call and explains results; it never calculates or 
 
 - **Speed (2026-12-01):** the sidebar took ~6 s on Render. `scoring.data_window` scanned all rows and ran 30 times per ranking; `noaa_rates` ran 5 queries per hub on `substr(date)`. Now: one query per hub on a date range (uses the (hub_id, date) index), the window computed once, and `score_all` cached (key = years + DB file mtime + every days-lost value; callers get a deep copy) and warmed at API startup. score_all 1.69 s -> 0.1 s (cached 2.5 ms); local /hubs 5-10 ms; all scores verified identical. Sidebar spinner + Retry. `compare_hubs` returns `total_for_these_hazards` (so the model never adds numbers up); Dallas eval cases may quote prompt numbers (`allow_prompt_numbers`).
 
+- **Final eval (2026-12-01):** 20/20 cases, 60/60 trials, $2.89 (`evals/results/2026-12-01_091652.json`), after error analysis of a 52/60 and a 54/60 run fixed the eval specs and added two general prompt rules. Committed and live: commit a50c33a and later (CI green, live /hubs ~0.3 s).
+
 ### Known data caveats (details in ASSUMPTIONS.md)
 - LA, Miami and Phoenix stations leave snowfall blank; treat as 0.
 - Blank FEMA values mean no modeled risk; treat as 0.

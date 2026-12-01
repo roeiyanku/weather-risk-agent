@@ -83,8 +83,13 @@ agent, because the agent is not deterministic.
 `evals/check_cases.py` (run in CI) verifies each expected answer against the real tool output, so a
 wrong expectation is caught before it is blamed on the agent. Live-data cases are judged on behaviour only.
 
-**Latest live run** (20 cases × 3 trials, on the shipped version): see the README's Evaluation section
-and `evals/results/`.
+**Results on the shipped version:** 20/20 cases, 60/60 trials, $2.89 per full run (prompt caching).
+The first run of this version passed 52/60. Error analysis of every failure found 6 eval faults (stale
+expectations after a data refresh, a judge that couldn't see the answer's data sources, a case that
+contradicted the agent's own instructions, a number whitelist too narrow for method questions) and 2 real
+agent slips (a summary sentence contradicting the numbers it listed; a what-if the model computed itself).
+The agent fixes are general rules in its prompt, plus `compare_hubs` returning combined totals so the model
+never adds numbers up. All runs are in `evals/results/`.
 
 ## 6. Live weather alerts (`get_active_alerts`)
 

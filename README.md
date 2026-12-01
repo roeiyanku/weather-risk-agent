@@ -8,7 +8,7 @@
 ![Python](https://img.shields.io/badge/python-3.11-3b82f6?style=flat-square)
 ![Claude](https://img.shields.io/badge/LLM-Claude%20Opus%205.5-d97757?style=flat-square)
 [![Tests](https://github.com/roeiyanku/weather-risk-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/roeiyanku/weather-risk-agent/actions/workflows/tests.yml)
-![Evals](https://img.shields.io/badge/evals-14%2F14%20cases%20·%2042%2F42%20trials-22c55e?style=flat-square)
+![Evals](https://img.shields.io/badge/evals-20%2F20%20cases%20·%2060%2F60%20trials-22c55e?style=flat-square)
 ![Data](https://img.shields.io/badge/data-NOAA%20%2B%20FEMA-64748b?style=flat-square)
 
 **[Live demo](https://weather-risk-agent-t3fs.onrender.com/)** · [1-page overview](docs/OVERVIEW.md) · [Design doc](docs/DESIGN.md) · [Methodology](docs/METHODOLOGY.md) · [How I worked with AI](docs/AI_WORKFLOW.md) · [Full AI session](transcript/)
@@ -180,7 +180,7 @@ Each eval case is graded by:
 
 The 20 cases cover the 4 assignment questions and the same 4 reworded, investment priorities, rankings, weather facts, two multi-turn follow-ups, live alerts, edge cases (unknown hub, year out of range, missing region) and methodology.
 
-**Latest live run:** 14/14 cases and 42/42 trials passed (3 trials each), for ~$4, on the earlier 10-year data. I read every answer and agreed with each judge verdict. The cases have since been updated to the 20-year window and checked against the tools (14/14); the live run is to be repeated. Results are in [`evals/results/`](evals/results/).
+**Latest live run, on the shipped version:** 20/20 cases and 60/60 trials passed (3 trials each), for $2.89 with prompt caching. How it got there: the first run of this version passed 52/60. Error analysis found 6 of the 8 failures were faults in the eval itself (stale expectations, a judge that couldn't see the answer's sources, a case contradicting the agent's instructions, a too-narrow number whitelist). The other 2 were real agent slips: a summary that contradicted its own list, and a what-if the model computed itself. Both were fixed with general prompt rules, and `compare_hubs` now returns combined totals so the model never adds numbers up. The `prose` diagnostic still lists a few derived phrasings for review (for example "21 of 22", quoted from the method notes). All runs are in [`evals/results/`](evals/results/).
 
 ## 📁 Project structure
 
