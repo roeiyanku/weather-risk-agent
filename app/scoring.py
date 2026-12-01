@@ -5,14 +5,17 @@ For each event type:  disruption days = (events per year) x (days lost per event
 A hub's total is the sum over all event types.
 
 Everything here is fixed math: the same data always gives the same scores.
-The rules and their reasons are listed in ASSUMPTIONS.md.
+The rules and their reasons are listed in docs/ASSUMPTIONS.md.
 
 Run:  python scoring.py
 """
 import json
 import sqlite3
+from pathlib import Path
 
-DB_PATH = "weather.db"
+ROOT = Path(__file__).resolve().parent.parent  # project folder
+DB_PATH = ROOT / "data" / "weather.db"
+HUBS_PATH = ROOT / "data" / "hubs.json"
 
 # Event types. "days" = disruption days per event (our estimate, see ASSUMPTIONS.md).
 # NOAA events are counted from daily station data; FEMA events come from the county risk index.
@@ -54,7 +57,7 @@ FEMA_COLUMNS = {
 
 
 def load_hubs():
-    return {h["id"]: h for h in json.load(open("hubs.json"))}
+    return {h["id"]: h for h in json.load(open(HUBS_PATH, encoding="utf-8"))}
 
 
 def events_per_year(db, hub_id):

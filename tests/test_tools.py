@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-import tools
+from app import tools
 
 
 # ---------- The four assignment questions ----------
@@ -116,4 +116,4 @@ def test_definitions_are_plain_json():
 
 
 def test_hub_enum_matches_hub_list():
-    assert set(tools.HUB_IDS) == {h["id"] for h in json.load(open("hubs.json"))}
+    assert set(tools.HUB_IDS) == {h["id"] for h in json.load(open("data/hubs.json"))}

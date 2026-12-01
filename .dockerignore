@@ -1,6 +1,9 @@
 .git
 .env
 .claude
+.github
 __pycache__
 .pytest_cache
-docs
+docs/research
+docs/*.pdf
+docs/*.png

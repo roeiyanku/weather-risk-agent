@@ -9,7 +9,7 @@ How one question is handled:
 The conversation history is kept, so follow-up questions work.
 Set ANTHROPIC_API_KEY in the project .env file or in the environment.
 
-Run:  python agent.py      (chat in the terminal)
+Run:  python -m app.agent      (chat in the terminal)
 """
 import json
 from pathlib import Path
@@ -17,9 +17,10 @@ from pathlib import Path
 import anthropic
 from dotenv import load_dotenv
 
-import tools
+from app import tools
 
-load_dotenv(Path(__file__).with_name(".env"))
+ROOT = Path(__file__).resolve().parent.parent  # project folder
+load_dotenv(ROOT / ".env")
 
 MODEL = "claude-opus-5-5"
 MAX_STEPS = 10  # safety limit on tool rounds for one question
@@ -77,7 +78,7 @@ those limits in caveats.
 
 The method, assumptions and data limits, which you should explain when asked:
 <assumptions>
-{open("ASSUMPTIONS.md", encoding="utf-8").read()}
+{(ROOT / "docs" / "ASSUMPTIONS.md").read_text(encoding="utf-8")}
 </assumptions>"""
 
 

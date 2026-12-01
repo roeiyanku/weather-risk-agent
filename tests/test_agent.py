@@ -4,7 +4,7 @@ from types import SimpleNamespace as NS
 
 import jsonschema
 
-import agent
+from app import agent
 
 
 def tool_use(id, name, input):

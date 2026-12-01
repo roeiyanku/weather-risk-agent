@@ -5,7 +5,7 @@ answer is graded with these checks:
   facts      every expected fact (any one of its alternatives) is in the answer
   phrases    the expected wording is in the answer (e.g. "8th" for Dallas)
   grounded   every number in key_numbers appears in a tool result or in the method
-             description (ASSUMPTIONS.md, which is in the agent's prompt): no invented numbers
+             description (docs/ASSUMPTIONS.md, which is in the agent's prompt): no invented numbers
   judge      a second Claude call checks the behaviour described in the case's "judge" text
   tools      the expected tools were called with the expected arguments
              (shown for diagnosis only: a correct answer reached another way still passes)
@@ -35,7 +35,7 @@ sys.path.insert(0, ROOT)
 
 import anthropic  # noqa: E402
 
-from agent import MODEL, Agent  # noqa: E402
+from app.agent import MODEL, Agent  # noqa: E402
 
 PRICE_PER_MTOK = {"input": 4.0, "output": 20.0}  # Claude Opus 5.5, USD per million tokens
 
@@ -107,7 +107,7 @@ def is_grounded(value, tool_numbers):
 
 
 # Method numbers the agent may quote without a tool (e.g. 7 days lost per hurricane), from ASSUMPTIONS.md.
-METHOD_NUMBERS = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", open("ASSUMPTIONS.md", encoding="utf-8").read())]
+METHOD_NUMBERS = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", open("docs/ASSUMPTIONS.md", encoding="utf-8").read())]
 
 
 def check_grounding(answer, calls, method_numbers=METHOD_NUMBERS):

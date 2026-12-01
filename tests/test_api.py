@@ -2,7 +2,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-import api
+from app import api
 
 ANSWER = {"answer": "ok", "hubs_mentioned": [], "key_numbers": [], "data_sources": [],
           "confidence": "high", "caveats": [],

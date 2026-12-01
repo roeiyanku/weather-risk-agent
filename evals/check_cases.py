@@ -20,7 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
-import tools  # noqa: E402
+from app import tools  # noqa: E402
 
 CASES = json.load(open("evals/cases.json"))
 

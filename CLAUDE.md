@@ -91,18 +91,23 @@ The LLM decides which tool to call and explains results; it never calculates or 
 4. Step 7: README and design doc; export the session transcript.
 
 ## Files
+Layout (2026-12-01): code in `app/` (a package: run `python -m app.agent`, `python -m app.fetch_data`, `uvicorn app.api:app`), data in `data/`, docs in `docs/`. Paths are resolved from `app/scoring.py` (`ROOT`, `DB_PATH`, `HUBS_PATH`), so the app runs from any folder.
+
 | File | Purpose |
 |---|---|
+| `README.md` | Overview and run instructions |
+| `app/fetch_data.py` | Downloads NOAA and FEMA data into `data/weather.db` |
+| `app/scoring.py` | Deterministic disruption-day scoring (also holds the data paths) |
+| `app/tools.py` | The four agent tools: JSON schemas, functions, validation |
+| `app/agent.py` | Claude agent loop, system prompt, structured answer schema, terminal chat |
+| `app/api.py`, `app/static/index.html` | FastAPI (`/`, `/hubs`, `/health`, `/chat`) and the chat page |
+| `data/hubs.json` | The hub list (single source of truth) |
+| `data/weather.db` | Local SQLite data store |
+| `evals/` | Eval cases, case checker, eval runner, saved results |
+| `tests/` | pytest unit tests |
+| `docs/DESIGN.md` | Design doc (architecture, repo structure, storage) |
+| `docs/ASSUMPTIONS.md` | Choices, scope and caveats (embedded in the agent's prompt) |
+| `docs/BACKLOG.md` | Ideas for later |
 | `docs/ASSIGNMENT.pdf` | The original brief |
-| `hubs.json` | The hub list (single source of truth) |
-| `fetch_data.py` | Downloads NOAA and FEMA data into `weather.db` |
-| `weather.db` | Local SQLite data store |
-| `scoring.py` | Deterministic disruption-day scoring |
-| `tools.py` | The four agent tools: JSON schemas, functions, validation |
-| `agent.py` | Claude agent loop, system prompt, structured answer schema, terminal chat |
-| `requirements.txt` | Python packages (anthropic, jsonschema, pytest) |
-| `ASSUMPTIONS.md` | Choices, scope and caveats |
-| `README.md`, `DESIGN.md` | Run instructions; design doc (architecture, repo structure, storage) |
-| `docs/` | Screenshots for the README |
-| `BACKLOG.md` | Ideas for later |
 | `docs/research/` | Earlier research on hazards, indices and data sources (report + notes) |
+| `Dockerfile`, `render.yaml`, `.github/workflows/tests.yml` | Deployment and CI |

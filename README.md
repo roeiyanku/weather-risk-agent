@@ -11,7 +11,7 @@
 ![Evals](https://img.shields.io/badge/evals-14%2F14%20cases%20·%2042%2F42%20trials-22c55e?style=flat-square)
 ![Data](https://img.shields.io/badge/data-NOAA%20%2B%20FEMA-64748b?style=flat-square)
 
-**[Live demo](https://weather-risk-agent-t3fs.onrender.com/)** · [Design doc](DESIGN.md) · [Assumptions](ASSUMPTIONS.md) · [Evals](#-evaluation)
+**[Live demo](https://weather-risk-agent-t3fs.onrender.com/)** · [Design doc](docs/DESIGN.md) · [Assumptions](docs/ASSUMPTIONS.md) · [Evals](#-evaluation)
 
 <img src="docs/screenshot-home.png" alt="Weather Risk Agent: live hub ranking sidebar and chat" width="900">
 
@@ -66,16 +66,16 @@ pip install -r requirements.txt
 cp .env.example .env      # then set ANTHROPIC_API_KEY
 
 # Web app: open http://localhost:8000
-python -m uvicorn api:app --port 8000
+python -m uvicorn app.api:app --port 8000
 
 # ...or chat in the terminal
-python agent.py
+python -m app.agent
 ```
 
-`weather.db` (4 MB) is included, so no data download is needed. To rebuild it from the public APIs (no keys required):
+`data/weather.db` (4 MB) is included, so no data download is needed. To rebuild it from the public APIs (no keys required):
 
 ```bash
-python fetch_data.py
+python -m app.fetch_data
 ```
 
 **Docker:**
@@ -114,7 +114,7 @@ flowchart LR
 
 **Current ranking** (expected disruption days per year): Minneapolis 12.1 · Denver 9.7 · Chicago 8.1 · Phoenix 6.9 · Kansas City 6.4 · Houston 6.3 · Indianapolis 6.1 · Dallas 5.9 · Charlotte 5.6 · Columbus 5.2 · Miami 4.4 (worst single event: a hurricane, ~7 days) · Memphis 4.3 · Atlanta 4.0 · Seattle 2.9 · Los Angeles 2.0
 
-Full method and the days-lost table: [ASSUMPTIONS.md](ASSUMPTIONS.md). Architecture and design choices: [DESIGN.md](DESIGN.md).
+Full method and the days-lost table: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md). Architecture and design choices: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## 💬 What you can ask
 
@@ -154,26 +154,30 @@ The 14 cases cover the 4 assignment questions, investment decisions, rankings, f
 
 ```text
 weather-risk-agent/
-├── hubs.json            # the 15 hubs: city, region, coordinates, NOAA station
-├── fetch_data.py        # NOAA + FEMA APIs → weather.db (standard library only)
-├── weather.db           # SQLite: daily_weather (54,795 rows) + fema_risk (15 rows)
-├── scoring.py           # deterministic KPI: expected disruption days per year
-├── tools.py             # 4 agent tools: JSON schemas, functions, validation
-├── agent.py             # Claude tool loop, system prompt, answer schema, terminal chat
-├── api.py               # FastAPI: GET / · GET /hubs · GET /health · POST /chat
-├── static/index.html    # chat page (plain HTML/CSS/JS, no build step)
+├── app/                     # the application (a Python package)
+│   ├── fetch_data.py        # NOAA + FEMA APIs → data/weather.db (standard library only)
+│   ├── scoring.py           # deterministic KPI: expected disruption days per year
+│   ├── tools.py             # 4 agent tools: JSON schemas, functions, validation
+│   ├── agent.py             # Claude tool loop, system prompt, answer schema, terminal chat
+│   ├── api.py               # FastAPI: GET / · GET /hubs · GET /health · POST /chat
+│   └── static/index.html    # chat page (plain HTML/CSS/JS, no build step)
+├── data/
+│   ├── hubs.json            # the 15 hubs: city, region, coordinates, NOAA station
+│   └── weather.db           # SQLite: daily_weather (54,795 rows) + fema_risk (15 rows)
 ├── evals/
-│   ├── cases.json       # 14 eval cases
-│   ├── check_cases.py   # validates expected answers against the data
-│   ├── run_evals.py     # runs and grades the agent
-│   └── results/         # saved eval runs
-├── tests/               # pytest: data, scoring, tools, agent, API, eval graders
-├── docs/                # assignment brief, screenshots, background research
-├── .github/workflows/   # CI: unit tests + eval-case checks on every push
-├── ASSUMPTIONS.md       # every choice, limit and caveat (also given to the agent)
-├── DESIGN.md            # architecture, repo structure, data storage choice
-├── BACKLOG.md           # ideas deliberately left out
-├── CLAUDE.md            # working notes for the AI coding agent (plan and status)
+│   ├── cases.json           # 14 eval cases
+│   ├── check_cases.py       # validates expected answers against the data
+│   ├── run_evals.py         # runs and grades the agent
+│   └── results/             # saved eval runs
+├── tests/                   # pytest: data, scoring, tools, agent, API, eval graders
+├── docs/
+│   ├── DESIGN.md            # architecture, repo structure, data storage choice
+│   ├── ASSUMPTIONS.md       # every choice, limit and caveat (also given to the agent)
+│   ├── BACKLOG.md           # ideas deliberately left out
+│   ├── ASSIGNMENT.pdf       # the original brief
+│   └── research/            # background research on hazards and data sources
+├── .github/workflows/       # CI: unit tests + eval-case checks on every push
+├── CLAUDE.md                # working notes for the AI coding agent (plan and status)
 ├── Dockerfile · render.yaml · .env.example
 └── requirements.txt
 ```
@@ -186,7 +190,7 @@ weather-risk-agent/
 - **The score measures exposure, not protection:** it can't see backup power or flood barriers.
 - **Based on 2016–2025 history.** The climate is changing.
 
-Full list: [ASSUMPTIONS.md](ASSUMPTIONS.md). Next ideas (score-change alerts, live NWS alerts, what-if weights): [BACKLOG.md](BACKLOG.md).
+Full list: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md). Next ideas (score-change alerts, live NWS alerts, what-if weights): [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## 🙏 Data sources
 

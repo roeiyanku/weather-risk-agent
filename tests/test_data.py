@@ -4,8 +4,8 @@ import sqlite3
 
 import pytest
 
-HUBS = json.load(open("hubs.json"))
-DB = sqlite3.connect("weather.db")
+HUBS = json.load(open("data/hubs.json"))
+DB = sqlite3.connect("data/weather.db")
 
 
 def test_hub_list_is_well_formed():

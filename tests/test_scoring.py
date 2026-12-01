@@ -1,7 +1,7 @@
 """Checks on the scoring rules (scoring.py)."""
 import pytest
 
-import scoring
+from app import scoring
 
 ALL = scoring.score_all()
 BY_ID = {s["hub_id"]: s for s in ALL}

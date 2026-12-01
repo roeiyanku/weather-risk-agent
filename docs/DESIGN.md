@@ -1,7 +1,7 @@
 # Design: Weather Risk Agent
 
 A short design document covering the system architecture, the repository structure and the data
-storage choice, plus the key decisions behind them. How to run it: [README.md](README.md). Every
+storage choice, plus the key decisions behind them. How to run it: [README.md](../README.md). Every
 assumption and caveat: [ASSUMPTIONS.md](ASSUMPTIONS.md).
 
 ## 1. Goal and scope
@@ -111,31 +111,34 @@ sequenceDiagram
 
 ```text
 weather-risk-agent/
-├── hubs.json            # single source of truth for hubs (id, city, region, lat/lon, NOAA station)
-├── fetch_data.py        # data layer: NOAA + FEMA → weather.db
-├── weather.db           # the data store (committed: 4 MB, so the app runs with no download)
-├── scoring.py           # deterministic KPI
-├── tools.py             # agent tools: schemas + functions + validation
-├── agent.py             # LLM orchestration + terminal chat
-├── api.py               # HTTP API
-├── static/index.html    # UI
-├── evals/               # cases.json, check_cases.py, run_evals.py, results/
-├── tests/               # 160 pytest tests (no API calls; Claude is faked)
-├── ASSUMPTIONS.md       # choices and caveats (also embedded in the agent's prompt)
-├── DESIGN.md · README.md · BACKLOG.md
-├── Dockerfile · render.yaml · requirements.txt · .env.example
-├── .github/workflows/   # CI: pytest + eval-case checks on every push
-└── docs/                # assignment brief, screenshots, background research
+├── app/                     # the application package
+│   ├── fetch_data.py        # data layer: NOAA + FEMA → data/weather.db
+│   ├── scoring.py           # deterministic KPI
+│   ├── tools.py             # agent tools: schemas + functions + validation
+│   ├── agent.py             # LLM orchestration + terminal chat
+│   ├── api.py               # HTTP API
+│   └── static/index.html    # UI
+├── data/
+│   ├── hubs.json            # single source of truth for hubs (id, city, region, lat/lon, NOAA station)
+│   └── weather.db           # the data store (committed: 4 MB, so the app runs with no download)
+├── evals/                   # cases.json, check_cases.py, run_evals.py, results/
+├── tests/                   # 160 pytest tests (no API calls; Claude is faked)
+├── docs/                    # DESIGN.md, ASSUMPTIONS.md (also embedded in the agent's prompt),
+│                            # BACKLOG.md, the assignment brief, screenshots, research
+├── .github/workflows/       # CI: pytest + eval-case checks on every push
+├── README.md · CLAUDE.md
+└── Dockerfile · render.yaml · requirements.txt · .env.example
 ```
 
-The layers depend in one direction only, with each module using only the one below it:
+Folders are split by role (code, data, docs, evals, tests), and the code paths are resolved from the
+package location, so the app runs from any working directory. The layers depend in one direction only, with each module using only the one below it:
 `api → agent → tools → scoring → weather.db`. That keeps each layer testable on its own. For example,
 scoring is tested without the LLM, and the agent loop is tested with a fake Claude client.
 
 ## 4. Data storage choice: SQLite
 
-**Decision:** download the public data once with `fetch_data.py` and store it in a single SQLite file,
-`weather.db`. The agent queries that file and never calls NOAA or FEMA while answering.
+**Decision:** download the public data once with `app/fetch_data.py` and store it in a single SQLite file,
+`data/weather.db`. The agent queries that file and never calls NOAA or FEMA while answering.
 
 | Table | Rows | Key | Columns |
 |---|---|---|---|
@@ -164,7 +167,7 @@ scoring is tested without the LLM, and the agent loop is tested with a fake Clau
 | Vector store | Nothing to search semantically: the data is numeric and the questions map to exact calculations |
 
 **Trade-off:** the data is a snapshot (2016–2025 and FEMA NRI December 2025). Refreshing it means
-re-running `fetch_data.py`, which is safe to re-run. A scheduled refresh plus a score-change alert is
+re-running `python -m app.fetch_data`, which is safe to re-run. A scheduled refresh plus a score-change alert is
 the natural next step (see §7).
 
 ## 5. Scoring design

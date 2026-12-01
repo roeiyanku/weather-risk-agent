@@ -1,4 +1,4 @@
-"""Make every test run from the project folder, where hubs.json and weather.db live."""
+"""Make every test run from the project folder, so paths like data/weather.db resolve."""
 import os
 import sys
 

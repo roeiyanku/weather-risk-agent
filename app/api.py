@@ -1,7 +1,7 @@
 """Step 5: the web API the chat page talks to.
 
 Endpoints:
-  GET  /        the chat page (static/index.html)
+  GET  /        the chat page (app/static/index.html)
   GET  /health  quick check that the server is up
   GET  /hubs    every hub's score, highest first (straight from scoring.py, no AI): the page's sidebar
   POST /chat    {"session_id": "...", "message": "..."}  ->  the agent's structured answer
@@ -10,18 +10,19 @@ Each browser tab sends its own session_id, so each tab keeps its own conversatio
 If the ACCESS_CODE environment variable is set, every /chat call must send it in the
 X-Access-Code header. This stops strangers with the URL from spending the API budget.
 
-Run locally:  python -m uvicorn api:app --reload     then open http://localhost:8000
+Run locally:  python -m uvicorn app.api:app --reload     then open http://localhost:8000
 """
 import os
 from collections import OrderedDict
+from pathlib import Path
 
 import anthropic
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-import scoring
-from agent import Agent
+from app import scoring
+from app.agent import Agent
 
 MAX_SESSIONS = 200  # oldest conversations are dropped beyond this
 
@@ -54,7 +55,7 @@ class ChatRequest(BaseModel):
 
 @app.get("/")
 def chat_page():
-    return FileResponse("static/index.html")
+    return FileResponse(Path(__file__).with_name("static") / "index.html")
 
 
 @app.get("/health")

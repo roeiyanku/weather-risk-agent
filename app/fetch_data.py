@@ -6,7 +6,7 @@ Sources (both free, no API key):
   2. FEMA National Risk Index (county level, via its public ArcGIS service):
      hurricane, inland flood and coastal flood exposure for the hub's county.
 
-Run:  python fetch_data.py
+Run:  python -m app.fetch_data
 """
 import csv
 import io
@@ -18,7 +18,7 @@ import urllib.request
 API_URL = "https://www.ncei.noaa.gov/access/services/data/v1"
 START_DATE = "2016-01-01"
 END_DATE = "2025-12-31"
-DB_PATH = "weather.db"
+from app.scoring import DB_PATH, HUBS_PATH  # data/weather.db, data/hubs.json
 
 # What each NOAA column means (units=standard -> inches, °F, mph):
 #   SNOW = snowfall (in)   PRCP = rain/melted precipitation (in)
@@ -81,7 +81,7 @@ def to_number(value):
 
 
 def main():
-    hubs = json.load(open("hubs.json"))
+    hubs = json.load(open(HUBS_PATH, encoding="utf-8"))
     db = sqlite3.connect(DB_PATH)
     db.execute("""
         CREATE TABLE IF NOT EXISTS daily_weather (

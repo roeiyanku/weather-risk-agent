@@ -12,7 +12,7 @@ import sqlite3
 
 import jsonschema
 
-import scoring
+from app import scoring
 
 HUBS = scoring.load_hubs()
 HUB_IDS = list(HUBS)
