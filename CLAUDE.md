@@ -76,6 +76,8 @@ The LLM decides which tool to call and explains results; it never calculates or 
 - **Step 6, eval runner (2026-12-01):** `evals/run_evals.py` asks a fresh Agent each case (`--trials N`, `--case id`, `--no-judge`, 4 in parallel) and grades: facts, phrases, grounded (every key number is in a tool result or in ASSUMPTIONS.md), an LLM judge (Claude, JSON schema pass/reason, effort low), and tools (diagnostic only; cases may list `alternatives`). Counts tokens and cost. Saves `evals/results/<time>.json`. Grading functions tested in `tests/test_evals.py` (159 tests total).
   - First full run, 3 trials: 13/14; the methodology failures were grader issues (method numbers come from the prompt, a too-narrow phrase), fixed, then methodology 3/3. So 14/14 cases, 42/42 trials. Cost about $4 per 3-trial run ($0.08-0.10 per case). I read all answers: the judge verdicts matched mine.
 
+- **Step 7, docs (2026-12-01):** `README.md` (badges, screenshot `docs/screenshot-home.png`, features, quick start, mermaid architecture, example questions, evals, structure, limits, sources) and `DESIGN.md` (goal and scope, architecture + sequence diagrams, components table, structured output both ways, agent config, repo structure, SQLite choice with schema and alternatives, scoring design, tests and evals, deployment, security, limits, next steps). Facts checked against the data. Still to do: export the session transcript into the repo (the README footer says it is included).
+
 ### Known data caveats (details in ASSUMPTIONS.md)
 - LA, Miami and Phoenix stations leave snowfall blank; treat as 0.
 - Blank FEMA values mean no modeled risk; treat as 0.
@@ -100,5 +102,7 @@ The LLM decides which tool to call and explains results; it never calculates or 
 | `agent.py` | Claude agent loop, system prompt, structured answer schema, terminal chat |
 | `requirements.txt` | Python packages (anthropic, jsonschema, pytest) |
 | `ASSUMPTIONS.md` | Choices, scope and caveats |
+| `README.md`, `DESIGN.md` | Run instructions; design doc (architecture, repo structure, storage) |
+| `docs/` | Screenshots for the README |
 | `BACKLOG.md` | Ideas for later |
 | `reports/`, `research_notes/` | Earlier research on hazards, indices and data sources |
