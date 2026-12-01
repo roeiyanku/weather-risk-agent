@@ -310,28 +310,46 @@ async function ask(question) {
   for (let i = 0; i < 3; i++) el(waiting.body, "i");
   send.disabled = true;
   try {
+    const data = await postChat(question, waiting);
+    waiting.row.remove();
+    showAnswer(data);
+  } catch (err) {
+    waiting.row.remove();
+    // fetch() throws a TypeError when the server can't be reached at all.
+    const message = err instanceof TypeError ? "Can't reach the server. Check your connection and try again." : err.message;
+    addBot("error").body.textContent = "Error: " + message;
+  } finally {
+    send.disabled = false;
+    input.focus();
+  }
+}
+
+// Send one question. While the hosting service is restarting or waking up (e.g. during a deploy), its proxy
+// answers 502/503/504 with an HTML page instead of our JSON: wait and retry a couple of times before giving up.
+const RETRY_STATUSES = [502, 503, 504];
+async function postChat(question, waiting) {
+  for (let attempt = 1; ; attempt++) {
     const res = await fetch("/chat", {
       method: "POST",
       headers: {"Content-Type": "application/json", "X-Access-Code": accessCode},
       body: JSON.stringify({session_id: sessionId, message: question}),
     });
     if (res.status === 401) {
-      waiting.row.remove();
       accessCode = prompt("This demo needs an access code:") || "";
       localStorage.setItem("accessCode", accessCode);
-      log.lastChild.remove();
-      return ask(question);
+      if (!accessCode) throw new Error("An access code is needed to ask questions.");
+      continue;
     }
-    const data = await res.json();
-    waiting.row.remove();
-    if (!res.ok) throw new Error(data.detail || res.statusText);
-    showAnswer(data);
-  } catch (err) {
-    waiting.row.remove();
-    addBot("error").body.textContent = "Error: " + err.message;
-  } finally {
-    send.disabled = false;
-    input.focus();
+    const data = await res.json().catch(() => null);  // null when the reply is an HTML error page
+    if (res.ok && data) return data;
+    const temporary = RETRY_STATUSES.includes(res.status) || !data;
+    if (temporary && attempt < 3) {
+      waiting.body.firstChild.nodeValue = "The server is restarting, retrying";
+      await new Promise(resolve => setTimeout(resolve, 5000 * attempt));
+      continue;
+    }
+    if (data && data.detail) throw new Error(data.detail);
+    throw new Error(`The server isn't responding right now (HTTP ${res.status}). It may be restarting; please try again in a minute.`);
   }
 }
 
